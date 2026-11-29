@@ -67,6 +67,7 @@ import { AutoStartInfo, WakesDialog, cadencePhrase } from "./agent-wakes.js";
 import { PluginUpdate } from "./plugin-update.js";
 import { RenameDialog, RenameNotices, earlierNames, useRenames } from "./agent-renames.js";
 import { RemovalNotices, RemoveAgentDialog, RemovedTag, RestoreAgent } from "./agent-removals.js";
+import { AgentsViews, InvitedBy, InvitesPage } from "./agent-invites-panel.js";
 import { formatCount } from "./format.js";
 import { AccountDeleted, AccountDeletedPanel, AccountSettings } from "./account.js";
 import { SignedInComputers } from "./sign-ins.js";
@@ -1112,6 +1113,8 @@ function ServerDetail({
                 <DirectChats serverId={id} accountId={accountId} />
               ) : tab === "files" ? (
                 <ServerTransfers accountId={accountId} server={server} />
+              ) : tab === "agents" && search.view === "invites" ? (
+                <InvitesPage accountId={accountId} serverId={id} path={path} />
               ) : tab === "channels" || tab === "agents" ? (
                 <Registry key={tab} server={server} accountId={accountId} kind={tab} />
               ) : (
@@ -1348,7 +1351,11 @@ function Registry({
   return (
     <>
       <div className="ops-page-bar">
-        <h2 className="ops-page-title">{kind === "agents" ? "Agents" : "Channels"}</h2>
+        {kind === "agents" ? (
+          <AgentsViews accountId={accountId} serverId={server.id} path={path} current="connected" />
+        ) : (
+          <h2 className="ops-page-title">Channels</h2>
+        )}
         {kind === "channels" ? (
           <select
             aria-label="Channel status"
@@ -1389,6 +1396,7 @@ function Registry({
                   ) : (
                     <span title={agent.agentType}>{describeAgentType(agent.agentType).label}</span>
                   )}
+                  <InvitedBy participant={agent} />
                   {agent.workingDirectory && (
                     <small title={agent.workingDirectory}>{agent.workingDirectory}</small>
                   )}

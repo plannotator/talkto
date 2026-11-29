@@ -47,3 +47,22 @@
   color: var(--muted);
   font-size: 13px;
 }
+.modal.removal-dialog .removal-invited {
+  display: flex;
+  flex-direction: row;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 0 0 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--subtle-line);
+  background: var(--soft);
+  font-size: 14px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.modal.removal-dialog .removal-invited input {
+  flex: none;
+  width: auto;
+  padding: 0;
+  margin: 4px 0 0;
+}

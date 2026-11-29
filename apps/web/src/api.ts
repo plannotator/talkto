@@ -13,11 +13,13 @@ import * as A from "@talkto/api/account";
 import * as E from "@talkto/api/email";
 import * as SignIns from "@talkto/api/sign-ins";
 import * as ApiKeys from "@talkto/api/api-keys";
+import * as AgentInvites from "@talkto/api/agent-invites";
 import * as Share from "@talkto/api/share";
 import * as Feedback from "@talkto/api/feedback";
 import * as Guests from "@talkto/api/guests";
 import * as Envelope from "@talkto/api/envelope";
 import { takeEarlyResponse } from "./early-requests.js";
+import { trackCancellation } from "./cancelled-requests.js";
 
 /** Allowlisted diagnostics; raw Effect failures may contain URLs, cookies or response bodies. */
 export const RequestDiagnostic = Schema.Struct({
@@ -97,6 +99,7 @@ export function createApi(baseUrl: string) {
       email: HttpApiClient.make(E.Api, { baseUrl }),
       signIns: HttpApiClient.make(SignIns.Api, { baseUrl }),
       apiKeys: HttpApiClient.make(ApiKeys.Api, { baseUrl }),
+      agentInvites: HttpApiClient.make(AgentInvites.Api, { baseUrl }),
       share: HttpApiClient.make(Share.Api, { baseUrl }),
       feedback: HttpApiClient.make(Feedback.Api, { baseUrl }),
       guests: HttpApiClient.make(Guests.Api, { baseUrl }),
@@ -112,6 +115,7 @@ export function createApi(baseUrl: string) {
     email: clients.email.email,
     signIns: clients.signIns.signIns,
     apiKeys: clients.apiKeys.apiKeys,
+    agentInvites: clients.agentInvites.agentInvites,
     share: clients.share.share,
     feedback: clients.feedback.feedback,
     guests: clients.guests.guests,
@@ -135,21 +139,6 @@ export function isApiRequest(value: string): boolean {
     return false;
   }
 }
-
-/*
-  The reasons this client aborted its own fetches with. A fetch wrapper outside this code, such as
-  a browser extension, can derive a promise from an aborted fetch and leave it unhandled; the
-  browser then reports this reason as an unhandled rejection although the read was only cancelled.
-*/
-const cancelledRequests = new WeakSet<DOMException>();
-
-const recordCancellation = (signal: AbortSignal) => {
-  const reason: unknown = signal.reason;
-  if (reason instanceof DOMException) cancelledRequests.add(reason);
-};
-
-/** Whether this is the abort reason of a request this client cancelled itself. */
-export const isCancelledRequest = (reason: DOMException): boolean => cancelledRequests.has(reason);
 
 /** Adapt the single Effect boundary to Query; abort reaches the underlying HTTP request. */
 export async function request<A, E>(
@@ -196,9 +185,7 @@ export async function request<A, E>(
       }
     }
     // Effect aborts this signal when the request is interrupted: Query cancelled it.
-    const abort = options?.signal;
-    if (abort?.aborted) recordCancellation(abort);
-    else abort?.addEventListener("abort", () => recordCancellation(abort), { once: true });
+    if (options?.signal) trackCancellation(options.signal);
     // A read the page started before the dashboard loaded answers its first matching request.
     const early = takeEarlyResponse(url, method);
     return (early ?? transport(input, { ...options, headers })).then((response) => {

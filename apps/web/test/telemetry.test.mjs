@@ -176,6 +176,109 @@ test("a cancelled request's abort, left unhandled by an outside fetch wrapper, i
   assert.doesNotMatch(JSON.stringify(other), /PRIVATE_/);
 });
 
+test("the public session check keeps the latest answer, and its aborts left unhandled by an outside fetch wrapper are not reported", async (t) => {
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    appType: "custom",
+  });
+  t.after(() => vite.close());
+  const { watchAccount } = await vite.ssrLoadModule("/src/account-hint.ts");
+  const { reportError } = await vite.ssrLoadModule("/src/telemetry.ts");
+  // The first two checks wait without an answer; the next ones answer 401, then 200 with a body
+  // that never ends, then 503.
+  const answers = new Map([
+    ["3", 401],
+    ["4", 200],
+    ["5", 503],
+  ]);
+  const server = createHttpServer((req, res) => {
+    assert.equal(req.url, "/v1/me");
+    const status = answers.get(String(req.headers["x-check"]));
+    if (status === undefined) return;
+    res.writeHead(status, { "content-type": "application/json" });
+    if (status === 200) res.write("{");
+    else res.end("{}");
+  });
+  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
+  t.after(() => {
+    server.closeAllConnections();
+    server.close();
+  });
+  const address = server.address();
+  assert.ok(address?.port);
+  // An extension-style wrapper that derives promises from the fetch and its body, never handling
+  // them. In a browser their rejections reach Sentry's unhandled-rejection handler.
+  const original = globalThis.fetch;
+  const derived = [];
+  const signals = [];
+  globalThis.fetch = (path, options) => {
+    signals.push(options.signal);
+    const response = original(`http://127.0.0.1:${address.port}${path}`, {
+      ...options,
+      headers: { "x-check": String(signals.length) },
+    });
+    derived.push(
+      response
+        .then((answer) => answer.clone().text())
+        .then(
+          () => null,
+          (reason) => reason,
+        ),
+    );
+    return response;
+  };
+  t.after(() => {
+    globalThis.fetch = original;
+  });
+  const settle = () => new Promise((resolve) => setTimeout(resolve, 150));
+  const page = new EventTarget();
+  const states = [];
+  const stop = watchAccount(page, (state) => states.push(state));
+  await settle();
+  // focus and pageshow arrive together: each check aborts the one before it.
+  page.dispatchEvent(new Event("pageshow"));
+  page.dispatchEvent(new Event("focus"));
+  await settle();
+  assert.deepEqual(states, ["signed-out"]);
+  const superseded = await Promise.all(derived.slice(0, 2));
+  assert.deepEqual(
+    superseded.map((reason) => reason?.name),
+    ["AbortError", "AbortError"],
+  );
+  const event = {
+    exception: {
+      values: [
+        {
+          type: "AbortError",
+          value: "PRIVATE_REASON",
+          mechanism: { type: "auto.browser.global_handlers.onunhandledrejection", handled: false },
+        },
+      ],
+    },
+  };
+  for (const reason of superseded) {
+    assert.equal(reportError(structuredClone(event), { originalException: reason }), null);
+  }
+  // An answered check is not aborted later, by a new check or by the cleanup, even while its body
+  // is still arriving.
+  page.dispatchEvent(new Event("focus"));
+  await settle();
+  assert.deepEqual(states, ["signed-out", "signed-in"]);
+  // Any other status keeps the remembered state.
+  page.dispatchEvent(new Event("focus"));
+  await settle();
+  assert.deepEqual(states, ["signed-out", "signed-in"]);
+  stop();
+  assert.equal(signals.length, 5);
+  assert.deepEqual(
+    signals.map((signal) => signal.aborted),
+    [true, true, false, false, false],
+  );
+  // A removed listener starts no check.
+  page.dispatchEvent(new Event("focus"));
+  assert.equal(signals.length, 5);
+});
+
 test("a query cancelled when the session expires is not reported", async (t) => {
   const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
   t.after(() => vite.close());

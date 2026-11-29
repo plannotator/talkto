@@ -2,7 +2,8 @@ import * as Sentry from "@sentry/react";
 import { CancelledError } from "@tanstack/react-query";
 import type { RootOptions } from "react-dom/client";
 import { Schema } from "effect";
-import { isApiRequest, isCancelledRequest, RequestDiagnostic, RequestTrace } from "./api.js";
+import { isApiRequest, RequestDiagnostic, RequestTrace } from "./api.js";
+import { isCancelledRequest } from "./cancelled-requests.js";
 import { sample } from "@talkto/telemetry/sampling";
 import {
   dataCollection,

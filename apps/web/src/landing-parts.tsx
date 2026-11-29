@@ -1,5 +1,5 @@
 import { useEffect, useState, type RefObject } from "react";
-import { rememberAccount, type AccountState } from "./account-hint.js";
+import { rememberAccount, watchAccount, type AccountState } from "./account-hint.js";
 import {
   archiveAfterDays,
   daysLabel,
@@ -69,39 +69,14 @@ export function Wordmark() {
  */
 export function AccountLink({ className = "lp-button" }: { readonly className?: string }) {
   const [session, setSession] = useState<AccountState | "unknown">("unknown");
-  useEffect(() => {
-    let pending: AbortController | undefined;
-    const refresh = async () => {
-      pending?.abort();
-      const controller = new AbortController();
-      pending = controller;
-      try {
-        // Only the authentication result is needed; keep dashboard dependencies off public pages.
-        const response = await fetch("/v1/me", {
-          credentials: "same-origin",
-          cache: "no-store",
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]),
-        });
-        if (controller.signal.aborted) return;
-        // Any other status leaves the remembered state; the dashboard gate still works.
-        if (response.status === 200 || response.status === 401) {
-          const state = response.status === 200 ? "signed-in" : "signed-out";
-          rememberAccount(state);
-          setSession(state);
-        }
-      } catch {
-        // An unavailable session check still leaves a working entry through the dashboard gate.
-      }
-    };
-    void refresh();
-    window.addEventListener("focus", refresh);
-    window.addEventListener("pageshow", refresh);
-    return () => {
-      pending?.abort();
-      window.removeEventListener("focus", refresh);
-      window.removeEventListener("pageshow", refresh);
-    };
-  }, []);
+  useEffect(
+    () =>
+      watchAccount(window, (state) => {
+        rememberAccount(state);
+        setSession(state);
+      }),
+    [],
+  );
   return (
     <a
       className={className}

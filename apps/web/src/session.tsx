@@ -27,6 +27,7 @@ export function clearAgentData(
     "board-tasks",
     "board-task",
     "board-agents",
+    "agent-invites",
   ];
   const affected = queries
     .getQueryCache()

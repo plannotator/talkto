@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Schema } from "effect";
 import * as S from "@talkto/api/starter";
 import type * as Share from "@talkto/api/share";
+import { trackCancellation } from "./cancelled-requests.js";
 
 const Response = Schema.Struct({ data: S.PublicOffers });
 const decode = Schema.decodeUnknownOption(Response);
@@ -11,11 +12,13 @@ let pending: Promise<S.PublicOffers | null> | undefined;
 /** One `/v1/offers` request per page load, shared by every offer on the page. */
 const publicOffers = () => {
   pending ??= (async () => {
+    const signal = AbortSignal.timeout(8000);
+    trackCancellation(signal);
     try {
       const response = await fetch("/v1/offers", {
         credentials: "same-origin",
         cache: "no-store",
-        signal: AbortSignal.timeout(8000),
+        signal,
       });
       if (!response.ok) return null;
       const parsed = decode(await response.json());

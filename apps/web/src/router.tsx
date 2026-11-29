@@ -29,6 +29,8 @@ const Search = Schema.Struct({
   channel: Schema.optional(Schema.String),
   tab: Schema.optional(Schema.String),
   state: Schema.optional(Schema.String),
+  // The Agents tab's Invites page (agent-invites-panel.tsx).
+  view: Schema.optional(Schema.Literal("invites")),
   // The Board's task list (board.tsx): its tab, agent and label filters.
   list: Schema.optional(Schema.String),
   agent: Schema.optional(Schema.String),

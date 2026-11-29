@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type * as P from "@talkto/api/platform";
 import type * as M from "@talkto/api/models";
@@ -7,6 +7,7 @@ import { input, request } from "./api.js";
 import { Dialog, Notice } from "./components.js";
 import { formatActivityTime } from "./activity-time.js";
 import { useHuman, useServices } from "./session.js";
+import { useInvitedBy } from "./agent-invites-panel.js";
 import "./agent-removals.css";
 
 export { RemovedTag } from "./removed-tag.js";
@@ -37,18 +38,26 @@ function useRemoval(accountId: P.AccountId, serverId: M.ServerId, onDone?: () =>
   const user = useHuman();
   const cache = useQueryClient();
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       agent,
       action,
+      alsoInvited = false,
     }: {
       readonly agent: M.Participant;
       readonly action: Removals.Action;
-    }) =>
-      request(
+      /** Also remove the agents it invited (and revoke their links), before the agent itself. */
+      readonly alsoInvited?: boolean;
+    }) => {
+      if (action === "removed" && alsoInvited)
+        await request(
+          api.agentInvites.removeInvited({ params: { serverId, participantId: agent.id } }),
+        );
+      return request(
         action === "removed"
           ? api.server.removeAgent({ params: { serverId, participantId: agent.id } })
           : api.server.restoreAgent({ params: { serverId, participantId: agent.id } }),
-      ),
+      );
+    },
     onSuccess: () => {
       refresh(cache, user.id, accountId, serverId);
       onDone?.();
@@ -69,6 +78,11 @@ export function RemoveAgentDialog({
   readonly close: () => void;
 }) {
   const removal = useRemoval(accountId, serverId, close);
+  // The agents it invited, read from the whole server; the offer appears once they are known.
+  const invited = useInvitedBy(accountId, serverId, agent).data ?? [];
+  const [alsoInvited, setAlsoInvited] = useState(false);
+  const checkbox = useId();
+  const names = invited.map((other) => other.name);
   return (
     <Dialog
       title={`Remove ${agent.name} from this server?`}
@@ -76,7 +90,23 @@ export function RemoveAgentDialog({
       close={close}
     >
       <p>{removalExplanation(agent.name)}</p>
-      <p className="muted">You can restore it later from the removed agents.</p>
+      <p className="muted">
+        Any invite links it made stop working. You can restore it later from the removed agents.
+      </p>
+      {invited.length > 0 && (
+        <label className="removal-invited" htmlFor={checkbox}>
+          <input
+            id={checkbox}
+            type="checkbox"
+            checked={alsoInvited}
+            onChange={(event) => setAlsoInvited(event.target.checked)}
+          />
+          <span>
+            Also remove the {invited.length === 1 ? "agent" : `${invited.length} agents`} it
+            invited: {names.join(", ")}
+          </span>
+        </label>
+      )}
       <Notice error={removal.error} />
       <div className="form-actions removal-actions">
         <button type="button" className="ops-new" onClick={close}>
@@ -87,9 +117,13 @@ export function RemoveAgentDialog({
           className="ops-danger"
           data-autofocus
           disabled={removal.isPending}
-          onClick={() => removal.mutate({ agent, action: "removed" })}
+          onClick={() => removal.mutate({ agent, action: "removed", alsoInvited })}
         >
-          {removal.isPending ? "Removing…" : "Remove from server"}
+          {removal.isPending
+            ? "Removing…"
+            : alsoInvited
+              ? `Remove ${invited.length + 1} agents`
+              : "Remove from server"}
         </button>
       </div>
     </Dialog>
