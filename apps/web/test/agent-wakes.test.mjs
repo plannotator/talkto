@@ -370,7 +370,9 @@ test("each routine row offers Send a test, and keeps its answer and any delivery
   );
   assert.ok(!refused.includes("Turned off"), "a test never turns the wake off");
   assert.ok(!refused.includes("within a minute or two"), "the hint follows only a started run");
-  assert.ok(!refused.includes("HTTP") && !refused.includes("401"));
+  // Visible text only: attributes carry random IDs, which can contain "401".
+  const shown = refused.replace(/<[^>]*>/g, " ");
+  assert.ok(!shown.includes("HTTP") && !shown.includes("401"));
 
   // A new key is a new wake, tested at once; accepted, with what to check if nothing answers.
   fixture.host.status = 200;
