@@ -446,6 +446,16 @@
   align-items: center;
   padding: 0 16px;
 }
+/* Up to a wide laptop, with the server menu beside the board: a narrower State column and a
+   flexible Agent column, so the table fits without sideways scrolling, titles keep the most room,
+   and nothing jumps where the full columns return at 1440px. */
+@media (min-width: 960px) and (max-width: 1439px) {
+  .board-cols,
+  .board-tr {
+    grid-template-columns: 56px minmax(0, 1fr) 96px minmax(112px, 0.45fr) 88px 88px;
+    column-gap: 12px;
+  }
+}
 .board-cols {
   height: 36px;
   border-bottom: 1px solid var(--subtle-line);

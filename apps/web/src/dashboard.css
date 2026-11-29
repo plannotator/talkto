@@ -743,6 +743,12 @@ body[data-surface="dashboard"] .public-sample-note {
   border-top: 1px solid var(--subtle-line);
   border-left: 1px solid var(--subtle-line);
 }
+/* Two cards a row while the server menu leaves the page under about 900px, so names don't break. */
+@media (min-width: 960px) and (max-width: 1199px) {
+  .ops-registry {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
 /* Each card carries the surface, so a short last row leaves the page, not an empty white cell. */
 .ops-registry-agent {
   background: var(--surface);
