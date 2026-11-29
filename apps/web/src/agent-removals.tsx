@@ -79,7 +79,9 @@ export function RemoveAgentDialog({
 }) {
   const removal = useRemoval(accountId, serverId, close);
   // The agents it invited, read from the whole server; the offer appears once they are known.
-  const invited = useInvitedBy(accountId, serverId, agent).data ?? [];
+  const lookup = useInvitedBy(accountId, serverId, agent);
+  const invited = lookup.data?.agents ?? [];
+  const complete = lookup.data?.complete ?? true;
   const [alsoInvited, setAlsoInvited] = useState(false);
   const checkbox = useId();
   const names = invited.map((other) => other.name);
@@ -102,10 +104,23 @@ export function RemoveAgentDialog({
             onChange={(event) => setAlsoInvited(event.target.checked)}
           />
           <span>
-            Also remove the {invited.length === 1 ? "agent" : `${invited.length} agents`} it
-            invited: {names.join(", ")}
+            {complete
+              ? `Also remove the ${invited.length === 1 ? "agent" : `${invited.length} agents`} it invited: ${names.join(", ")}`
+              : `Also remove the agents it invited: ${names.join(", ")} and possibly more (this server has too many agents to list them all)`}
           </span>
         </label>
+      )}
+      {!complete && invited.length === 0 && (
+        <p className="muted">
+          This server has too many agents to check them all, so it may have invited agents this
+          can't list. Removing it leaves those on the server.
+        </p>
+      )}
+      {lookup.isPending && <p className="muted">Checking which agents it invited…</p>}
+      {lookup.isError && (
+        <p className="muted">
+          Couldn't check which agents it invited. Removing it leaves them on the server.
+        </p>
       )}
       <Notice error={removal.error} />
       <div className="form-actions removal-actions">
@@ -122,7 +137,9 @@ export function RemoveAgentDialog({
           {removal.isPending
             ? "Removing…"
             : alsoInvited
-              ? `Remove ${invited.length + 1} agents`
+              ? complete
+                ? `Remove ${invited.length + 1} agents`
+                : "Remove it and the agents it invited"
               : "Remove from server"}
         </button>
       </div>

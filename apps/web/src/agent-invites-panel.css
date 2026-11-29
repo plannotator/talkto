@@ -1,22 +1,27 @@
 /* Agent invites on the Agents tab: the Connected / Invites tabs that head both pages, and the
    Invites page. The page is one column of parts, each a name and a line of what it is for on the
    left and its rows on the right, so every part's edges line up. Buttons come from brand-app.css. */
+/* Connected | Invites: a small switch inside the Agents tab, so it never reads as a second row of tabs. */
 .agents-views {
-  display: flex;
-  align-items: baseline;
-  gap: 24px;
+  display: inline-flex;
+  align-items: stretch;
   min-width: 0;
+  border: 1px solid var(--control-line);
+  background: var(--surface);
 }
 .agents-views a {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 4px 0;
-  font-size: 22px;
+  min-height: 34px;
+  padding: 0 14px;
+  font-size: 14px;
   font-weight: 500;
-  line-height: 1.2;
+  line-height: 1;
   color: var(--muted);
-  border-bottom: 2px solid transparent;
+}
+.agents-views a + a {
+  border-left: 1px solid var(--control-line);
 }
 .agents-views a:hover {
   color: var(--ink);
@@ -24,7 +29,7 @@
 }
 .agents-views a[aria-current] {
   color: var(--ink);
-  border-color: var(--ink);
+  background: var(--soft);
 }
 .waiting-count {
   display: inline-block;
@@ -252,9 +257,6 @@ small.invited-by {
   justify-self: start;
 }
 @media (max-width: 760px) {
-  .agents-views a {
-    font-size: 18px;
-  }
   .invites-part {
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;

@@ -98,17 +98,20 @@ type AgentPage = (cursor: string | null) => Promise<{
   readonly nextCursor: string | null;
 }>;
 
-/** Every agent `agent` invited directly, read page by page across the whole server. */
+/**
+ * Every agent `agent` invited directly, read page by page across the whole server. `complete` is
+ * false when the server has more agents than the dialog reads, so there may be more than `agents`.
+ */
 export const readInvitedBy = async (page: AgentPage, agent: M.Participant) => {
-  const found: Array<M.Participant> = [];
+  const agents: Array<M.Participant> = [];
   let cursor: string | null = null;
   for (let read = 0; read < invitedPages; read++) {
     const answer = await page(cursor);
-    found.push(...invitedByAgent(answer.items, agent));
+    agents.push(...invitedByAgent(answer.items, agent));
     cursor = answer.nextCursor;
-    if (cursor === null) break;
+    if (cursor === null) return { agents, complete: true };
   }
-  return found;
+  return { agents, complete: false };
 };
 
 /**

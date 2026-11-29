@@ -1,18 +1,16 @@
 /*
-  Layout "Rail": a chat-app frame for the signed-in dashboard, in the landing page's world.
+  Layout "Top bar": a frame for the signed-in dashboard, in the landing page's world.
 
-  A full-width top bar on paper, a left rail with the organization, its sections and (inside a
-  server) the server's sections, and a main column that uses the rest of the screen. Paper behind
-  everything, white panels with hairline edges, and the magenta lamp only on the current place.
-  The rail is built from the existing markup: the organization bar and the server tabs float into
-  the left column, and every other page block sits beside them. On narrow screens the rail folds
-  behind a Menu button.
+  A full-width top bar on paper, then the organization's row (its switcher and sections), then,
+  inside a server, the server's name with its sections as a menu down the left of the page (on
+  narrow screens, a row of tabs). Everything sits in one page width
+  with the same two edges, on one paper background, white panels with hairline edges, and the
+  magenta lamp only on the current place. On narrow screens the rows fold behind a Menu button.
 
   Scoped to html[data-surface="dashboard"], so public pages and sign-in are unchanged. Setup
   (/onboarding) shares the surface but not this frame: it has no .ops-console.
 */
 :root[data-surface="dashboard"] {
-  --rail: 256px;
   --gutter: 40px;
   --bar: 56px;
   --chevrons: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m5 6 3-3 3 3M5 10l3 3 3-3' fill='none' stroke='%23585853' stroke-width='1.5'/%3E%3C/svg%3E");
@@ -102,7 +100,7 @@
   height: 18px;
 }
 
-/* Rail links: quiet rows; the current one gets the soft step, ink and the magenta lamp. */
+/* Section links: quiet rows; the current one gets ink and the magenta lamp. */
 :root[data-surface="dashboard"] :is(.ops-account-bar nav a, .ops-tabs a) {
   position: relative;
   display: flex;
@@ -169,103 +167,129 @@
   background-color: var(--surface);
 }
 
-/* Feedback, pinned to the bottom of the rail. Narrow screens have it in the header's Menu. */
-:root[data-surface="dashboard"] .ops-rail-feedback {
-  display: none;
-}
-
-/* Wide screens: the rail */
+/* Wide screens: one row for the organization, a side menu for the server, one steady page width.
+   Every row, from the bar to the last panel, starts and ends on the same two edges. */
 @media (min-width: 960px) {
-  :root[data-surface="dashboard"] .ops-console {
-    display: flow-root;
-    background: linear-gradient(
-      90deg,
-      var(--paper) 0 var(--rail),
-      var(--subtle-line) var(--rail) calc(var(--rail) + 1px),
-      var(--paper) calc(var(--rail) + 1px)
-    );
+  :root[data-surface="dashboard"] {
+    --page: 1280px;
+    --edge: max(var(--gutter), calc((100% - var(--page)) / 2));
+    --row: 48px;
+    --side: 200px;
   }
-  :root[data-surface="dashboard"] .ops-titlebar .brand {
-    width: calc(var(--rail) - 24px);
+  :root[data-surface="dashboard"] .ops-titlebar {
+    padding-inline: var(--edge);
   }
-  :root[data-surface="dashboard"] :is(.ops-account-bar, .ops-tabs) {
-    float: left;
-    clear: left;
-    width: var(--rail);
-  }
+
+  /* The organization row: its switcher, then its sections as tabs. */
   :root[data-surface="dashboard"] .ops-account-bar {
-    display: block;
+    display: flex;
+    align-items: stretch;
+    gap: 24px;
+    min-height: var(--row);
     margin: 0;
-    padding: 16px 16px 0;
+    padding: 0 var(--edge);
     border: 0;
+    border-bottom: 1px solid var(--subtle-line);
   }
-  :root[data-surface="dashboard"] .ops-account-bar nav {
-    display: grid;
-    gap: 2px;
-    margin-top: 16px;
+  :root[data-surface="dashboard"] .ops-account-picker {
+    align-self: center;
+    width: auto;
+    max-width: 240px;
+    min-height: 32px;
+    font-size: 14px;
+    line-height: 30px;
   }
-  :root[data-surface="dashboard"] .ops-tabs {
-    display: grid;
-    gap: 2px;
+  :root[data-surface="dashboard"] :is(.ops-account-bar nav, .ops-tabs) {
+    display: flex;
+    gap: 4px;
     overflow: visible;
     margin: 0;
-    padding: 0 16px 24px;
-    border: 0;
     box-shadow: none;
   }
-  :root[data-surface="dashboard"] .ops-tabs::before {
-    content: "This server" / "";
-    margin-top: 16px;
-    padding: 16px 12px 8px;
-    border-top: 1px solid var(--subtle-line);
-    color: var(--muted);
-    font: 500 13px/1.4 var(--sans);
+  :root[data-surface="dashboard"] :is(.ops-account-bar nav a, .ops-tabs a) {
+    min-height: var(--row);
+    padding: 0 12px;
   }
-  :root[data-surface="dashboard"]
-    .ops-console
-    > :not(.ops-titlebar, .ops-account-bar, .ops-tabs, .ops-rail-feedback, dialog) {
-    margin-left: calc(var(--rail) + var(--gutter));
-    margin-right: var(--gutter);
+  :root[data-surface="dashboard"] :is(.ops-account-bar nav a, .ops-tabs a):hover,
+  :root[data-surface="dashboard"] :is(.ops-account-bar nav, .ops-tabs) [aria-current] {
+    background: none;
   }
-  /* Room below the rail's last link, so the pinned Feedback never covers it at the page end. */
-  :root[data-surface="dashboard"] .ops-console {
-    padding-bottom: 64px;
+  /* The current place: the magenta lamp as a line under the tab. */
+  :root[data-surface="dashboard"] :is(.ops-account-bar nav, .ops-tabs) [aria-current]::before {
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: -1px;
+    width: auto;
+    height: 2px;
   }
-  :root[data-surface="dashboard"] .ops-console > .ops-rail-feedback {
-    position: fixed;
-    left: 0;
-    bottom: 0;
-    z-index: 1;
-    display: block;
-    width: var(--rail);
-    min-height: 0;
-    padding: 8px 16px 16px;
+
+  /* The server's sections: a menu down the left of the page, under the server's name. The page
+     beside it starts after the menu and ends on the same right edge as everything else. */
+  :root[data-surface="dashboard"] .ops-console .ops-tabs {
+    display: grid;
+    align-self: start;
+    width: var(--side);
+    gap: 2px;
+    padding: 0;
     border: 0;
-    background: var(--paper);
-    color: var(--muted);
-    font: 400 14px/1 var(--sans);
-    text-align: left;
-    cursor: pointer;
   }
-  :root[data-surface="dashboard"] .ops-rail-feedback > span {
-    display: flex;
-    align-items: center;
+  :root[data-surface="dashboard"] .ops-console .ops-tabs::before {
+    content: none;
+  }
+  :root[data-surface="dashboard"] .ops-console .ops-tabs a {
     min-height: 36px;
     padding: 0 12px 0 28px;
-    transition:
-      background-color 120ms ease-out,
-      color 120ms ease-out;
   }
-  :root[data-surface="dashboard"] .ops-rail-feedback:hover > span {
+  :root[data-surface="dashboard"] .ops-console .ops-tabs a:hover {
     background: var(--soft);
-    color: var(--ink);
   }
-  :root[data-surface="dashboard"] .ops-rail-feedback:focus-visible {
-    outline: none;
+  :root[data-surface="dashboard"] .ops-console .ops-tabs [aria-current] {
+    background: var(--soft);
   }
-  :root[data-surface="dashboard"] .ops-rail-feedback:focus-visible > span {
-    outline: 2px solid var(--focus);
-    outline-offset: -2px;
+  /* In the menu, the current place keeps the lamp as a dot, as in a list. */
+  :root[data-surface="dashboard"] .ops-console .ops-tabs [aria-current]::before {
+    left: 12px;
+    right: auto;
+    top: calc(50% - 3px);
+    bottom: auto;
+    width: 6px;
+    height: 6px;
+  }
+  :root[data-surface="dashboard"] .ops-console > :not(.ops-titlebar, .ops-account-bar, dialog) {
+    margin-left: var(--edge);
+    margin-right: var(--edge);
+  }
+  /* Inside a server the page is a grid: the bars across, the server's name across the page, then
+     its menu in a narrow column and the page in the wide one, both on the page's edges. */
+  :root[data-surface="dashboard"] .ops-console:has(> .ops-tabs a) {
+    display: grid;
+    grid-template-columns:
+      [full-start] var(--edge) [page-start] var(--side) 32px [main-start] minmax(0, 1fr)
+      [page-end] var(--edge) [full-end];
+    grid-auto-flow: row;
+    align-content: start;
+  }
+  /* Dialogs are left alone: they centre themselves over the page. */
+  :root[data-surface="dashboard"] .ops-console:has(> .ops-tabs a) > :not(dialog) {
+    grid-column: main-start / page-end;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  /* What comes before the menu (notices, the join banner, the server's name) spans the page. */
+  :root[data-surface="dashboard"]
+    .ops-console:has(> .ops-tabs a)
+    > :not(dialog, .ops-titlebar, .ops-account-bar):has(~ .ops-tabs) {
+    grid-column: page-start / page-end;
+  }
+  :root[data-surface="dashboard"]
+    .ops-console:has(> .ops-tabs a)
+    > :is(.ops-titlebar, .ops-account-bar) {
+    grid-column: full-start / full-end;
+  }
+  :root[data-surface="dashboard"] .ops-console:has(> .ops-tabs a) > .ops-tabs {
+    grid-column: page-start / span 1;
+    grid-row: span 99;
   }
 }
 
@@ -732,7 +756,7 @@
     }
   }
 
-  /* Rail links in the menu and in the server's section row */
+  /* Section links in the menu and in the server's section row */
   :root[data-surface="dashboard"] :is(.ops-account-bar nav a, .ops-tabs a) {
     flex: none;
     min-height: 44px;

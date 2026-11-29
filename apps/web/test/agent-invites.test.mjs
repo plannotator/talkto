@@ -222,7 +222,7 @@ test("removing an agent offers to remove the agents it invited too", async (t) =
   // The dialog reads the agents it invited from the whole server, not the Connected page.
   services.queries.setQueryData(
     ui.invitedKey(fixture.me.user.id, fixture.account.id, fixture.server.id, deployer.id),
-    invited,
+    { agents: invited, complete: true },
   );
   const html = renderToStaticMarkup(
     createElement(
@@ -265,10 +265,63 @@ test("the agents an agent invited are read from every page of the server, not th
     return { items: [pages[at]], nextCursor: at + 1 < pages.length ? String(at + 1) : null };
   }, deployer);
   assert.deepEqual(
-    invited.map((agent) => agent.name),
+    invited.agents.map((agent) => agent.name),
     ["reviewer"],
   );
+  assert.equal(invited.complete, true);
   assert.equal(read.length, pages.length, "every page read");
   const key = ui.invitedKey(fixture.me.user.id, fixture.account.id, fixture.server.id, deployer.id);
   assert.equal(key[4], "agents", "kept under agents, so a removal refreshes it");
+});
+
+test("the remove dialog says when it is still checking, and when the list may be incomplete", async (t) => {
+  const fixture = await seeded(t);
+  const ui = await modules(t);
+  const deployer = fixture.agents.data.items.find((agent) => agent.id === fixture.deployer.id);
+  const invited = ui.invitedByAgent(fixture.agents.data.items, deployer);
+  const render = (seed) => {
+    const services = ui.createServices("https://talkto.test");
+    t.after(() => services.queries.clear());
+    if (seed)
+      services.queries.setQueryData(
+        ui.invitedKey(fixture.me.user.id, fixture.account.id, fixture.server.id, deployer.id),
+        seed,
+      );
+    return renderToStaticMarkup(
+      createElement(
+        ui.Services.Provider,
+        { value: services },
+        createElement(
+          QueryClientProvider,
+          { client: services.queries },
+          createElement(
+            ui.Human.Provider,
+            { value: fixture.me.user },
+            createElement(ui.RemoveAgentDialog, {
+              accountId: fixture.account.id,
+              serverId: fixture.server.id,
+              agent: deployer,
+              close: () => {},
+            }),
+          ),
+        ),
+      ),
+    );
+  };
+  assert.ok(render(undefined).includes("Checking which agents it invited…"));
+  const partial = render({ agents: invited, complete: false });
+  assert.ok(partial.includes("Also remove the agents it invited: reviewer and possibly more"));
+  assert.ok(!partial.includes("Checking which agents"));
+  const unseen = render({ agents: [], complete: false });
+  assert.ok(unseen.includes("may have invited agents this"));
+  assert.ok(!unseen.includes("Also remove"));
+
+  // Past the pages the dialog reads, the reader says the list may be incomplete.
+  let pages = 0;
+  const read = await ui.readInvitedBy(async () => {
+    pages += 1;
+    return { items: [], nextCursor: "more" };
+  }, deployer);
+  assert.equal(read.complete, false);
+  assert.equal(pages, 20);
 });

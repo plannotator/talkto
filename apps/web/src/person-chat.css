@@ -243,12 +243,13 @@
   background: var(--accent);
   color: var(--accent-ink);
 }
-/* On wide screens the conversation leaves room for the composer or the read-only note. */
+/* On wide screens the conversation leaves room for the composer or the read-only note, under the
+   top bar and the organization's row (--row; 32px more so a direct chat's details fit too). */
 @media (min-width: 960px) {
   :root[data-surface="dashboard"] .ops-conversation-log:has(.ops-composer) .ops-dialogue {
-    height: max(280px, calc(100dvh - var(--bar) - 340px - 136px));
+    height: max(280px, calc(100dvh - var(--bar) - var(--row) - 32px - 340px - 136px));
   }
   :root[data-surface="dashboard"] .ops-conversation-log:has(.ops-readonly-footer) .ops-dialogue {
-    height: max(300px, calc(100dvh - var(--bar) - 340px - 68px));
+    height: max(300px, calc(100dvh - var(--bar) - var(--row) - 24px - 340px - 68px));
   }
 }

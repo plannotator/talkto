@@ -185,9 +185,6 @@ function DashboardShell() {
       ) : (
         <OrganizationDirectory create={() => setDialog("create-account")} />
       )}
-      <button type="button" className="ops-rail-feedback" onClick={() => setDialog("feedback")}>
-        <span>Feedback</span>
-      </button>
       {dialog === "accounts" && (
         <Dialog title="Switch organization" close={() => setDialog(null)}>
           <div
