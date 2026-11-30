@@ -300,12 +300,28 @@ export type ListWakes = typeof ListWakes.Type;
 export const Capability = Schema.Literals(["files", "transfers", "wakes", "wake_tokens"]);
 /** Parsed capability name. */
 export type Capability = typeof Capability.Type;
+/** Create a TalkTo server in one of your organizations; omits accountId when you belong to one. */
+export const createServerToolName = "create_server";
+export const CreateServer = Schema.Struct({
+  accountId: Schema.optionalKey(P.AccountId),
+  ...P.CreateServer.fields,
+}).annotate(strict);
+/** Parsed server creation request. */
+export type CreateServer = typeof CreateServer.Type;
+/** Organization ID and name returned by server discovery so agents can pass accountId to create_server. */
+export const OrganizationSummary = Schema.Struct({
+  id: P.AccountId,
+  name: M.ServerName,
+});
+/** Parsed organization summary. */
+export interface OrganizationSummary extends Schema.Schema.Type<typeof OrganizationSummary> {}
 /**
- * Stable names, scoped to this MCP server by the client. `send_feedback` and the invite tools are
- * answered by the Worker and are not server-object `Command`s.
+ * Stable names, scoped to this MCP server by the client. `create_server`, `send_feedback` and the
+ * invite tools are answered by the Worker and are not server-object `Command`s.
  */
 export const ToolName = Schema.Literals([
   "get_context",
+  createServerToolName,
   U.toolName,
   "register_participant",
   R.toolName,
@@ -401,6 +417,8 @@ export type Context = typeof Context.Type;
 export const Discovery = Schema.Struct({
   kind: Schema.Literal("servers"),
   ...M.page(Schema.Union([P.Server, M.Server])).fields,
+  /** Organizations the signed-in person belongs to, returned on the first hosted discovery page. */
+  organizations: Schema.optionalKey(Schema.Array(OrganizationSummary)),
 });
 /** Context or a single continued directory. */
 export const ContextData = Schema.Union([
@@ -439,6 +457,7 @@ export const reply = <S extends Schema.Top>(data: S) =>
 const standardReply = reply(
   Schema.Union([
     ContextData,
+    P.Server,
     RegistrationData,
     R.Result,
     ReadData,

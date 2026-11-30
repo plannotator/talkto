@@ -438,6 +438,70 @@ const mcpIngress = Effect.fn("Hosted.mcp")(function* (
     );
   const actor = verified.success;
   const app: Mcp.Application = {
+    createServer: async (input, requestMeta) => {
+      const created = await run(
+        Effect.gen(function* () {
+          const service = yield* Platform.Service;
+          let accountId = input.accountId;
+          if (accountId === undefined) {
+            const accounts = yield* service.listAccounts(actor, {});
+            if (accounts.items.length === 0)
+              return yield* new Model.Failure({
+                code: "not_found",
+                message: `You belong to no TalkTo organization yet. Create one at ${origin}/app before creating a server.`,
+              });
+            if (accounts.items.length > 1 || accounts.nextCursor !== null) {
+              const choices = accounts.items.map((item) => `${item.name} (${item.id})`).join(", ");
+              return yield* new Model.Failure({
+                code: "invalid_input",
+                message: `Specify accountId to choose which organization creates this server: ${choices}.`,
+              });
+            }
+            const only = accounts.items[0];
+            if (only === undefined)
+              return yield* new Model.Failure({
+                code: "not_found",
+                message: `You belong to no TalkTo organization yet. Create one at ${origin}/app before creating a server.`,
+              });
+            accountId = only.id;
+          }
+          return yield* service.createServer(actor, accountId, {
+            name: input.name,
+            requestKey: input.requestKey,
+            ...present("board", input.board),
+          });
+        }).pipe(Effect.provide(application(env, auth.identity)), Effect.result),
+      );
+      if (Result.isFailure(created)) {
+        Telemetry.failure(
+          created.failure.code,
+          requestMeta.requestId,
+          created.failure,
+          "mcp",
+          "error",
+          "mcp.create_server",
+        );
+        return {
+          error: { code: created.failure.code, message: created.failure.message },
+          meta: requestMeta,
+        };
+      }
+      return {
+        data: created.success,
+        included: { participants: [], conversations: [] },
+        meta: {
+          ...requestMeta,
+          serverId: created.success.id,
+          nextActions: [
+            {
+              reason: "Inspect this new server before registering or inviting other agents.",
+              tool: "get_context",
+              arguments: { serverId: created.success.id },
+            },
+          ],
+        },
+      };
+    },
     feedback: (input, requestMeta) =>
       FeedbackHttp.agent(request, actor, input, requestMeta, env, application(env, auth.identity)),
     // An agent of the signed-in person's acts here, never the person: approving stays theirs.
@@ -485,7 +549,18 @@ const mcpIngress = Effect.fn("Hosted.mcp")(function* (
           };
         const discovered = await run(
           Platform.Service.pipe(
-            Effect.flatMap((service) => service.discoverServers(actor, input.page?.cursor)),
+            Effect.flatMap((service) =>
+              Effect.all(
+                {
+                  servers: service.discoverServers(actor, input.page?.cursor),
+                  accounts:
+                    input.page === undefined
+                      ? service.listAccounts(actor, {}).pipe(Effect.result)
+                      : Effect.succeed(null),
+                },
+                { concurrency: 2 },
+              ),
+            ),
             Effect.provide(application(env, auth.identity)),
             Effect.result,
           ),
@@ -504,11 +579,14 @@ const mcpIngress = Effect.fn("Hosted.mcp")(function* (
             meta: requestMeta,
           };
         }
-        const items = discovered.success.items.slice(0, input.page?.limit ?? 100);
+        const { servers: serverPage, accounts } = discovered.success;
+        const items = serverPage.items.slice(0, input.page?.limit ?? 100);
         const cursor =
-          discovered.success.items.length > items.length
-            ? items.at(-1)?.id
-            : discovered.success.nextCursor;
+          serverPage.items.length > items.length ? items.at(-1)?.id : serverPage.nextCursor;
+        const organizations =
+          accounts !== null && Result.isSuccess(accounts)
+            ? accounts.success.items.map(({ id, name }) => ({ id, name }))
+            : undefined;
         const nextCursor = cursor === null || cursor === undefined ? null : M.Cursor.make(cursor);
         const nextActions: A.NextAction[] =
           nextCursor === null
@@ -550,7 +628,12 @@ const mcpIngress = Effect.fn("Hosted.mcp")(function* (
             },
           };
         return {
-          data: { kind: "servers", items, nextCursor },
+          data: {
+            kind: "servers",
+            items,
+            nextCursor,
+            ...present("organizations", organizations),
+          },
           included: { participants: [], conversations: [] },
           meta: resultMeta,
         };

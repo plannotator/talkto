@@ -198,3 +198,30 @@ test("making and revoking a key call the key routes", async (t) => {
     { method: "DELETE", path: `/v1/me/api-keys/${deploy.id}`, input: "" },
   ]);
 });
+
+test("URL pre-fill hints open and pre-populate the Make a key form without creating a key", async (t) => {
+  const { page, render } = await setup(t);
+  assert.deepEqual(page.prefillFromSearch({}), { open: false, name: "", access: "full" });
+  assert.deepEqual(page.prefillFromSearch({ new: 1, name: "  use-agents  ", access: "full" }), {
+    open: true,
+    name: "use-agents",
+    access: "full",
+  });
+  assert.deepEqual(page.prefillFromSearch({ new: true, name: "x".repeat(120), access: "read" }), {
+    open: true,
+    name: "x".repeat(80),
+    access: "read",
+  });
+  const html = await render(() =>
+    createElement(page.MakeKeyForm, {
+      accounts: [{ id: accountId, name: "Acme" }],
+      initialName: "use-agents",
+      initialAccess: "read",
+      submit: () => {},
+      pending: false,
+      error: null,
+      close: () => {},
+    }),
+  );
+  assert.match(html, /value="use-agents"/);
+});

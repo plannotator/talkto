@@ -523,6 +523,20 @@ const agentFlow = async (x, credential, accountId, check, version) => {
     }),
   );
 
+  await call("create_server", {
+    accountId,
+    name: `Created via MCP ${version}`,
+    requestKey: randomUUID(),
+  });
+  await call(
+    "create_server",
+    {
+      accountId,
+      name: "",
+      requestKey: randomUUID(),
+    },
+    { error: "invalid_input" },
+  );
   const made = await call(
     "create_agent_invite",
     at({ participantId: ana, note: "for a reviewer", requestKey: randomUUID() }),

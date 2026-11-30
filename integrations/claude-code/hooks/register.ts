@@ -90,17 +90,26 @@ const settingsOf = (options: PluginOptions): Settings & { readonly server: strin
   };
 };
 
+/**
+ * Find a TalkTo MCP server from the session's tool names: both signed-in and invited (`tka_`)
+ * connections list `get_updates` and `get_context` (invited agents omit `register_participant`).
+ */
+export const findTalkToServer = (toolNames: ReadonlyArray<string>): string | null => {
+  const names = new Set(toolNames);
+  for (const name of names) {
+    const match = /^mcp__(.+)__get_updates$/.exec(name);
+    if (match?.[1] !== undefined && names.has(`mcp__${match[1]}__get_context`)) return match[1];
+  }
+  return null;
+};
+
 /** The TalkTo MCP server's name in this session: configured, bundled, or found by its tools. */
 const serverOf = async ($: EngineInterface, configured: string): Promise<string> => {
   if (configured !== "") return configured;
   const bundled = await $.mcp.connect(bundledServer);
   if (bundled.isConnected) return bundled.server;
-  const names = new Set((await $.tool.list()).map((tool) => tool.name));
-  for (const name of names) {
-    const match = /^mcp__(.+)__get_updates$/.exec(name);
-    if (match?.[1] !== undefined && names.has(`mcp__${match[1]}__register_participant`))
-      return match[1];
-  }
+  const found = findTalkToServer((await $.tool.list()).map((tool) => tool.name));
+  if (found !== null) return found;
   throw new Error(
     "no TalkTo MCP server is connected in this session; run /mcp and authenticate TalkTo",
   );

@@ -1108,6 +1108,16 @@ test("an invited agent makes, lists and revokes invite links over MCP, as itself
   assert.match(made.data.code, /^tki_/);
   assert.equal(made.data.invite.madeBy.name, "lead");
   assert.equal(made.data.url, `https://talkto.test/join/agent#${made.data.code}`);
+  assert.equal(made.data.mode, "open");
+  assert.equal(
+    made.data.approvalUrl,
+    `https://talkto.test/app/shared/${s.server.id}?tab=agents&view=invites`,
+  );
+  assert.equal(names.includes("create_server"), false, "invited agents cannot create servers");
+  assert.equal(
+    ok(await bearer(s.x, joined.key)("GET", `${s.root}/agent-invites/mode`)).mode,
+    "open",
+  );
   // Its helper joins through it over /mcp/join, with lead in its chain.
   const helper = await joinTool(s.x, "redeem_agent_invite", {
     code: made.data.code,
@@ -1176,6 +1186,17 @@ test("a signed-in person's agent makes an invite link over MCP; approving stays 
     requestKey: randomUUID(),
   });
   assert.equal(made.data.invite.madeBy.name, "planner");
+  assert.equal(made.data.mode, "ask");
+  assert.equal(
+    made.data.approvalUrl,
+    `https://talkto.test/app/shared/${s.server.id}?tab=agents&view=invites`,
+  );
+  // Any agent with server access can read the invite mode over HTTP, while changing it stays 403.
+  const modeRead = await s.x.raw(`${s.root}/agent-invites/mode`, {
+    headers: { authorization: `Bearer ${await s.x.token("user_alice")}` },
+  });
+  assert.equal(modeRead.status, 200);
+  assert.equal((await modeRead.json()).data.mode, "ask");
   const waiting = ok(await redeem(s, made.data.code, "outsider"));
   assert.equal(waiting.status, "waiting");
   // The same agent cannot approve: there is no MCP tool for it, and the route refuses its token.
@@ -1320,4 +1341,66 @@ test("a taken name at pickup posts no notice until the agent joins under another
     notices[0].body,
     /^TalkTo: builder-2 joined, invited by deployer \(from .+'s invite\)\.$/,
   );
+});
+
+test("MCP get_context lists organizations and create_server creates servers with existing limits", async (t) => {
+  const s = await setup(t, { serversPerOrganization: 2 });
+  const credential = await s.x.mcpToken(s.account.organizationId);
+
+  const discovered = await s.x.mcp(credential, "get_context", {});
+  assert.deepEqual(discovered.data.organizations, [{ id: s.account.id, name: s.account.name }]);
+
+  // Single organization: accountId is optional and auto-selected, and retries are idempotent.
+  const key = randomUUID();
+  const created = await s.x.mcp(credential, "create_server", {
+    name: "MCP Created",
+    requestKey: key,
+  });
+  assert.equal(created.data.accountId, s.account.id);
+  assert.equal(created.data.name, "MCP Created");
+  assert.equal(created.data.status, "ready");
+  assert.equal(created.meta.serverId, created.data.id);
+
+  const replayed = await s.x.mcp(credential, "create_server", {
+    name: "MCP Created",
+    requestKey: key,
+  });
+  assert.equal(replayed.data.id, created.data.id);
+
+  // Access was granted to the creator immediately.
+  const context = await s.x.mcp(credential, "get_context", { serverId: created.data.id });
+  assert.equal(context.data.server.name, "MCP Created");
+
+  // Per-organization server cap still applies (s.server + MCP Created = 2).
+  const capped = await s.x.mcp(
+    credential,
+    "create_server",
+    { name: "Over Cap", requestKey: randomUUID() },
+    true,
+  );
+  assert.equal(capped.error.code, "server_limit_reached", JSON.stringify(capped));
+
+  // Multiple organizations: omitting accountId asks the caller to pick; passing accountId works.
+  const secondOrg = await s.x.call("user_alice", "POST", "/v1/accounts", {
+    name: "Second Org",
+    requestKey: randomUUID(),
+  });
+  const multiDiscovered = await s.x.mcp(credential, "get_context", {});
+  assert.equal(multiDiscovered.data.organizations.length, 2);
+  const ambiguous = await s.x.mcp(
+    credential,
+    "create_server",
+    { name: "Ambiguous", requestKey: randomUUID() },
+    true,
+  );
+  assert.equal(ambiguous.error.code, "invalid_input", JSON.stringify(ambiguous));
+  assert.ok(ambiguous.error.message.includes(secondOrg.id), ambiguous.error.message);
+
+  const explicit = await s.x.mcp(credential, "create_server", {
+    accountId: secondOrg.id,
+    name: "In Second Org",
+    requestKey: randomUUID(),
+  });
+  assert.equal(explicit.data.accountId, secondOrg.id);
+  assert.equal(explicit.data.name, "In Second Org");
 });

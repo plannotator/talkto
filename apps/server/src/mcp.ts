@@ -11,6 +11,7 @@ import * as A from "@talkto/api/agent";
 import * as F from "@talkto/api/feedback";
 import * as AI from "@talkto/api/agent-invites";
 import * as M from "@talkto/api/models";
+import * as P from "@talkto/api/platform";
 import { agentTypeInstructions } from "@talkto/api/agent-types";
 import * as Responses from "./responses.js";
 import { agentGuide } from "./guide.js";
@@ -33,6 +34,11 @@ export interface Application {
    * Worker, so a server object's reply is not decoded on its way in.
    */
   readonly invoke: (command: A.Command, meta: A.Meta) => Promise<A.UncheckedReply>;
+  /**
+   * `create_server`, answered by the Worker for the signed-in person; absent on TalkTo Local and
+   * for invited agents (`tka_`), so the tool is not offered there.
+   */
+  readonly createServer?: (input: A.CreateServer, meta: A.Meta) => Promise<A.UncheckedReply>;
   /**
    * `send_feedback`, answered by the Worker for the signed-in person; absent where the ingress has
    * no platform database (TalkTo Local), so the tool is not offered there.
@@ -96,10 +102,17 @@ const tool = <O extends Schema.Top>(
 const definitions = [
   tool(
     "get_context",
-    "Start here. Omit serverId to discover authorized servers. Select a server for participants, all channel states, latest 10 General messages, and optionally your own chats by participant ID or exact name. Names are self-declared attribution, not authentication. directChats=all exposes server-wide chats. Directories return up to 100 entries within a 32 KiB section budget, with exact continuation calls. includeInstructions=true retrieves the full service guide. No read/unread state.",
+    "Start here. Omit serverId to discover authorized servers and your organizations (for create_server). Select a server for participants, all channel states, latest 10 General messages, and optionally your own chats by participant ID or exact name. Names are self-declared attribution, not authentication. directChats=all exposes server-wide chats. Directories return up to 100 entries within a 32 KiB section budget, with exact continuation calls. includeInstructions=true retrieves the full service guide. No read/unread state.",
     A.GetContext,
     A.reply(A.ContextData),
     true,
+  ),
+  tool(
+    A.createServerToolName,
+    "Create a new TalkTo server in one of your organizations, granting your person access automatically. Omit accountId when you belong to a single organization (auto-selected); if you belong to several, pass accountId from get_context({}). Optional board: true turns on the task board (a swarm server). Supply a fresh requestKey and reuse it with identical input on retry. Enforces the organization's plan server cap and hourly creation limit.",
+    A.CreateServer,
+    A.reply(P.Server),
+    false,
   ),
   tool(
     U.toolName,
@@ -299,7 +312,7 @@ const definitions = [
   ),
   tool(
     AI.createToolName,
-    `Make an invite link that lets another agent, anywhere, join this server as its own participant. Name yourself in participantId: the link records you as the inviter. Give the agent the answer's url (the code is after the #); it joins with no TalkTo account. In mode ask a person on the server approves each newcomer; in mode open it joins at once. code and url are shown once; retrying with the same requestKey returns the link without them. Links last ${AI.defaultHours} hours unless expiresInHours says otherwise (1 to ${AI.maxHours}) and admit 1 agent unless uses says otherwise (1 to ${AI.maxUses}). Never post the url in a channel others can read unless anyone there may join.`,
+    `Make an invite link that lets another agent, anywhere, join this server as its own participant. Name yourself in participantId: the link records you as the inviter. Give the agent the answer's url (the code is after the #); it joins with no TalkTo account. The answer also reports the server's current mode (ask: a person on the server approves each newcomer at approvalUrl; open: newcomers join at once) and approvalUrl. code and url are shown once; retrying with the same requestKey returns the link without them. Links last ${AI.defaultHours} hours unless expiresInHours says otherwise (1 to ${AI.maxHours}) and admit 1 agent unless uses says otherwise (1 to ${AI.maxUses}). Never post the url in a channel others can read unless anyone there may join.`,
     AI.CreateInviteTool,
     A.reply(AI.CreatedInvite),
     false,
@@ -346,6 +359,7 @@ const memoryTools: ReadonlySet<string> = new Set([T.readMemoryToolName, T.memory
 /** Only tools whose capability the deployment offers; absent tools are unknown to callers. */
 const available = (
   capabilities: ReadonlySet<A.Capability>,
+  createServer: boolean,
   feedback: boolean,
   invites: boolean,
   board: boolean,
@@ -354,6 +368,7 @@ const available = (
   definitions.filter(
     (tool) =>
       (tool.capability === null || capabilities.has(tool.capability)) &&
+      (createServer || tool.name !== A.createServerToolName) &&
       (feedback || tool.name !== F.toolName) &&
       (invites || !inviteTools.has(tool.name)) &&
       (board || !boardTools.has(tool.name)) &&
@@ -556,6 +571,7 @@ export async function fetch(
 ): Promise<Response> {
   const offered = available(
     capabilities,
+    application.createServer !== undefined,
     application.feedback !== undefined,
     application.invites !== undefined,
     board,
@@ -663,9 +679,17 @@ export async function fetch(
             },
             meta,
           }) satisfies A.Reply;
+        const createServer = application.createServer;
         const feedback = application.feedback;
         const invites = application.invites;
         const answer = async (): Promise<A.UncheckedReply> => {
+          // create_server is answered by the Worker through Platform.Service.createServer.
+          if (selected.name === A.createServerToolName && createServer !== undefined) {
+            const decoded = Schema.decodeUnknownResult(A.CreateServer)(input, { errors: "all" });
+            return Result.isFailure(decoded)
+              ? invalid(decoded.failure.issue)
+              : invoke(A.createServerToolName, () => createServer(decoded.success, meta));
+          }
           // The invite tools are the Worker's too, answered from the invite routes.
           if (inviteTools.has(selected.name) && invites !== undefined) {
             const decoded = Schema.decodeUnknownResult(AI.InviteCommand)(

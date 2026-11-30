@@ -152,11 +152,14 @@ export const create = Effect.fn("Invites.create")(function* (
     uses: input.uses ?? 1,
   });
   if (made === null) return yield* unavailableServer();
+  const currentMode = yield* store.mode(serverId);
   return {
     invite: view(made.row),
     code: made.created ? AI.Code.make(code) : null,
     url: made.created ? `${origin}/join/agent#${code}` : null,
     created: made.created,
+    mode: currentMode,
+    approvalUrl: `${origin}/app/shared/${serverId}?tab=agents&view=invites`,
   } satisfies AI.CreatedInvite;
 });
 
@@ -262,13 +265,13 @@ export const decide = Effect.fn("Invites.decide")(function* (
   } satisfies AI.Decided;
 });
 
-/** The server's invite mode. A person only. */
+/** The server's invite mode. Readable by anyone with access to the server, agents included. */
 export const mode = Effect.fn("Invites.mode")(function* (
   servers: Servers,
   caller: Caller,
   serverId: string,
 ) {
-  yield* person(servers, serverId, caller);
+  yield* access(servers, serverId, caller, null);
   return { mode: yield* (yield* Store.Store).mode(serverId) } satisfies AI.ModeSetting;
 });
 

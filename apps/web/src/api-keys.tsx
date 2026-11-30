@@ -1,5 +1,6 @@
-import { useId, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useNavigate, useSearch } from "@tanstack/react-router";
 import * as K from "@talkto/api/api-keys";
 import type * as P from "@talkto/api/platform";
 import { input, request, type Client } from "./api.js";
@@ -50,10 +51,30 @@ export const describeKey = (
   };
 };
 
+/** Optional pre-fill values read from `/app/account/api-keys?new=1&name=...&access=full|read`. */
+export interface KeyPrefill {
+  readonly open: boolean;
+  readonly name: string;
+  readonly access: K.Access;
+}
+
+/** Read optional URL pre-fill hints for the Make a key dialog; never creates a key on its own. */
+export const prefillFromSearch = (search: {
+  readonly new?: 1 | true | undefined;
+  readonly name?: string | undefined;
+  readonly access?: K.Access | undefined;
+}): KeyPrefill => ({
+  open: search.new === 1 || search.new === true,
+  name: (search.name ?? "").trim().slice(0, 80),
+  access: search.access === "read" ? "read" : "full",
+});
+
 /** The person's API keys: make one, see each, revoke any. */
 export function ApiKeys() {
   const { api } = useServices();
   const user = useHuman();
+  const search = useSearch({ strict: false });
+  const navigate = useNavigate();
   const list = useQuery({
     queryKey: ["human", user.id, "api-keys"],
     queryFn: ({ signal }) => request(api.apiKeys.list(), signal),
@@ -62,16 +83,35 @@ export function ApiKeys() {
   const organizations = new Map<string, string>(
     (accounts.data?.data.items ?? []).map((account) => [account.id, account.name]),
   );
+  const prefill = prefillFromSearch(search);
   const [making, setMaking] = useState(false);
+  const [draftPrefill, setDraftPrefill] = useState<{
+    readonly name: string;
+    readonly access: K.Access;
+  }>({ name: "", access: "full" });
+  const consumedPrefill = useRef(false);
   const [revoking, setRevoking] = useState<K.ApiKey | null>(null);
   const full = (list.data?.data.items.length ?? 0) >= K.maxKeys;
+  useEffect(() => {
+    if (!prefill.open || consumedPrefill.current || !list.data) return;
+    consumedPrefill.current = true;
+    if (!full) {
+      setDraftPrefill({ name: prefill.name, access: prefill.access });
+      setMaking(true);
+    }
+    void navigate({ to: "/app/$", params: { _splat: "account/api-keys" }, replace: true });
+  }, [prefill.open, prefill.name, prefill.access, list.data, full, navigate]);
+  const openManual = () => {
+    setDraftPrefill({ name: "", access: "full" });
+    setMaking(true);
+  };
   return (
     <section className="ops-account" aria-labelledby="api-keys-title">
       <div className="ops-page-bar">
         <h1 className="ops-page-title" id="api-keys-title">
           API keys
         </h1>
-        <button className="ops-new" disabled={!list.data || full} onClick={() => setMaking(true)}>
+        <button className="ops-new" disabled={!list.data || full} onClick={openManual}>
           Make a key
         </button>
       </div>
@@ -96,7 +136,12 @@ export function ApiKeys() {
         />
       )}
       {making && (
-        <MakeKeyDialog accounts={accounts.data?.data.items ?? []} close={() => setMaking(false)} />
+        <MakeKeyDialog
+          accounts={accounts.data?.data.items ?? []}
+          initialName={draftPrefill.name}
+          initialAccess={draftPrefill.access}
+          close={() => setMaking(false)}
+        />
       )}
       {revoking && <RevokeDialog apiKey={revoking} close={() => setRevoking(null)} />}
     </section>
@@ -155,9 +200,13 @@ export function ApiKeyList({
 
 function MakeKeyDialog({
   accounts,
+  initialName = "",
+  initialAccess = "full",
   close,
 }: {
   readonly accounts: ReadonlyArray<P.Account>;
+  readonly initialName?: string;
+  readonly initialAccess?: K.Access;
   readonly close: () => void;
 }) {
   const { api } = useServices();
@@ -174,6 +223,8 @@ function MakeKeyDialog({
       ) : (
         <MakeKeyForm
           accounts={accounts}
+          initialName={initialName}
+          initialAccess={initialAccess}
           submit={(payload) => mutation.mutate(payload)}
           pending={mutation.isPending}
           error={mutation.error}
@@ -195,20 +246,24 @@ interface Draft {
 /** The form; stateless apart from its fields, exported for rendering tests. */
 export function MakeKeyForm({
   accounts,
+  initialName = "",
+  initialAccess = "full",
   submit,
   pending,
   error,
   close,
 }: {
   readonly accounts: ReadonlyArray<P.Account>;
+  readonly initialName?: string;
+  readonly initialAccess?: K.Access;
   readonly submit: (payload: K.CreateApiKey) => void;
   readonly pending: boolean;
   readonly error: Error | null;
   readonly close: () => void;
 }) {
   const id = useId();
-  const [name, setName] = useState("");
-  const [access, setAccess] = useState<K.Access>("full");
+  const [name, setName] = useState(initialName);
+  const [access, setAccess] = useState<K.Access>(initialAccess);
   const [accountId, setAccountId] = useState("");
   const [days, setDays] = useState("90");
   const named = name.trim().length > 0 && name.trim().length <= 80;

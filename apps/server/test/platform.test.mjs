@@ -1167,6 +1167,7 @@ test("MCP authentication discovery, catalog, instructions and protocol compatibi
     catalog.result.tools.map((tool) => tool.name),
     [
       "get_context",
+      "create_server",
       "get_updates",
       "register_participant",
       "rename_participant",
@@ -1731,7 +1732,7 @@ test("SDK v2 validates schemas and tools independently in modern and legacy mode
     });
     try {
       await client.connect(transport);
-      assert.equal((await client.listTools()).tools.length, 15);
+      assert.equal((await client.listTools()).tools.length, 16);
       const result = await client.callTool({ name: "get_context", arguments: {} });
       assert.equal(result.structuredContent.data.kind, "servers");
       assert.match(result.structuredContent.meta.instructions.text, /talkto:\/\/instructions/);

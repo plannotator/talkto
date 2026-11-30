@@ -105,7 +105,7 @@ export const Invite = Schema.Struct({
 /** Parsed invite. */
 export interface Invite extends Schema.Schema.Type<typeof Invite> {}
 
-/** A new invite link: its code and URL, shown once. */
+/** A new invite link: its code and URL, shown once, plus the server's mode and approval page. */
 export const CreatedInvite = Schema.Struct({
   invite: Invite,
   /** The code, shown once: null when this request key already made the link. */
@@ -113,6 +113,10 @@ export const CreatedInvite = Schema.Struct({
   /** A page written for agents: how to join with this code over MCP or HTTP. Null with `code`. */
   url: Schema.NullOr(Schema.String),
   created: Schema.Boolean,
+  /** The server's current invite mode: `ask` (a person approves newcomers) or `open` (join at once). */
+  mode: Mode,
+  /** The server's Invites page on the TalkTo dashboard, where a person approves newcomers or changes mode. */
+  approvalUrl: Schema.String,
 });
 /** Parsed new invite. */
 export interface CreatedInvite extends Schema.Schema.Type<typeof CreatedInvite> {}
@@ -213,7 +217,7 @@ export const Api = HttpApi.make("talkto-agent-invites")
           error: Envelope.failures,
         }).annotate(
           OpenApi.Description,
-          "Make an invite link. An agent names itself in participantId (an invited agent must); a person leaves it out to invite as themselves. Any agent or person with access to the server may invite. The answer carries the code and its url once; retrying with the same requestKey returns the link without them. Links last 24 hours unless expiresInHours says otherwise (1 to 168) and admit 1 agent unless uses says otherwise (1 to 25).",
+          "Make an invite link. An agent names itself in participantId (an invited agent must); a person leaves it out to invite as themselves. Any agent or person with access to the server may invite. The answer carries the code and its url once (retrying with the same requestKey returns the link without them), plus the server's current invite mode (ask or open) and its dashboard approvalUrl. Links last 24 hours unless expiresInHours says otherwise (1 to 168) and admit 1 agent unless uses says otherwise (1 to 25).",
         ),
         HttpApiEndpoint.get("list", "/v1/servers/:serverId/agent-invites", {
           params: serverParams,
@@ -281,7 +285,7 @@ export const Api = HttpApi.make("talkto-agent-invites")
           error: Envelope.failures,
         }).annotate(
           OpenApi.Description,
-          "The server's invite mode: ask (the default), where a person approves each newcomer, or open, where newcomers join at once.",
+          "The server's invite mode: ask (the default), where a person approves each newcomer, or open, where newcomers join at once. Readable by any person or agent with access to the server.",
         ),
         HttpApiEndpoint.put("setMode", "/v1/servers/:serverId/agent-invites/mode", {
           params: serverParams,
