@@ -120,6 +120,10 @@ export async function start(t, options = {}) {
   const wakes = {};
   if (options.wakeKey) wakes.TALKTO_WAKE_KEY = randomBytes(32).toString("base64url");
   if (options.wakeTokens) wakes.TALKTO_WAKE_TOKENS = "on";
+  // Stuck-reader reports count calls 30 seconds apart; a test can shorten that to report at once.
+  const stuckReaders = {};
+  if (options.stuckReaderSpacingSeconds !== undefined)
+    stuckReaders.TALKTO_STUCK_READER_SPACING_SECONDS = String(options.stuckReaderSpacingSeconds);
   const wakeHosts = new Set([
     "connectors.api.openai.com",
     "api.anthropic.com",
@@ -265,6 +269,7 @@ export async function start(t, options = {}) {
       ...provisioning,
       ...invitations,
       ...wakes,
+      ...stuckReaders,
       ...signals,
       ...board,
       TEST_MANUAL_ALARMS: String(options.manualAlarms ?? false),

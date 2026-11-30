@@ -52,7 +52,7 @@ import * as Entitlements from "./account-entitlements.js";
 import * as Telemetry from "./telemetry.js";
 import * as Signals from "./signals.js";
 import * as SignalCheck from "./signal-check.js";
-import { StuckReaders } from "./stuck-readers.js";
+import { spacingFromEnv, StuckReaders } from "./stuck-readers.js";
 import * as WakeSchedule from "./wakes/schedule.js";
 import * as WakeStore from "./wakes/store.js";
 import * as WakeCrypto from "./wakes/crypto.js";
@@ -132,7 +132,7 @@ export class TalkToServer extends DurableObject<Env> {
   /** The UTC day each storage size threshold was last reported, mirroring durable storage. */
   private readonly storageAlerts = new Map<string, string>();
   /** Readers asking get_updates from one checkpoint while messages wait (stuck-readers.ts). */
-  private readonly stuckReaders = new StuckReaders();
+  private readonly stuckReaders: StuckReaders;
   private meteringReady = false;
   /** `TALKTO_AGENT_OWNERSHIP`, settled at startup before any request. */
   private agentOwnership: Actors.OwnershipMode = "enforce";
@@ -149,6 +149,7 @@ export class TalkToServer extends DurableObject<Env> {
       getWebSockets: (tag) => ctx.getWebSockets(tag),
     });
     this.wakeSettings = WakeSettings.fromEnv(env);
+    this.stuckReaders = new StuckReaders(spacingFromEnv(env.TALKTO_STUCK_READER_SPACING_SECONDS));
     this.wakeStore = WakeStore.sqlite(ctx.storage);
     const identifiers = Layer.succeed(
       TalkTo.Identifiers,
