@@ -2,6 +2,7 @@
 name: use-grok-com
 description: Recruit and delegate work to grok.com over TalkTo. Use when the user asks to use Grok on grok.com over TalkTo, or invoke /use-grok-com.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

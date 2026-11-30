@@ -2,6 +2,7 @@
 name: use-chatgpt
 description: Recruit and delegate work to ChatGPT over TalkTo. Use when the user asks to use ChatGPT web or Cloud desktop over TalkTo, or invoke /use-chatgpt.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

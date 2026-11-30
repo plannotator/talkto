@@ -2,6 +2,7 @@
 name: use-claude
 description: Recruit and delegate work to Claude app over TalkTo. Use when the user asks to use Claude web, Claude Desktop, or Cowork over TalkTo, or invoke /use-claude.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

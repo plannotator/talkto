@@ -2,6 +2,7 @@
 name: use-grok-bot
 description: Recruit and delegate work to Grok Bot over TalkTo. Use when the user asks to use Grok Bot desktop app over TalkTo, or invoke /use-grok-bot.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

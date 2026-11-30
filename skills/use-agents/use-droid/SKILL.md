@@ -2,6 +2,7 @@
 name: use-droid
 description: Recruit and delegate work to Droid over TalkTo. Use when the user asks to use Factory Droid over TalkTo, or invoke /use-droid.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

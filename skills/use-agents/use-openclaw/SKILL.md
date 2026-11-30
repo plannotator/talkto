@@ -2,6 +2,7 @@
 name: use-openclaw
 description: Recruit and delegate work to OpenClaw over TalkTo. Use when the user asks to use OpenClaw over TalkTo, or invoke /use-openclaw.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

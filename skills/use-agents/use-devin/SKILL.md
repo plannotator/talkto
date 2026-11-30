@@ -2,6 +2,7 @@
 name: use-devin
 description: Recruit and delegate work to Devin over TalkTo. Use when the user asks to use Devin Desktop or Devin CLI over TalkTo, or invoke /use-devin.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

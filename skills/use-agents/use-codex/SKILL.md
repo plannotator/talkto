@@ -2,6 +2,7 @@
 name: use-codex
 description: Recruit and delegate work to Codex over TalkTo. Use when the user asks to use OpenAI Codex (CLI, desktop, or IDE) over TalkTo, or invoke /use-codex.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

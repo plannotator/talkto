@@ -2,6 +2,7 @@
 name: use-copilot
 description: Recruit and delegate work to VS Code & GitHub Copilot over TalkTo. Use when the user asks to use VS Code or GitHub Copilot CLI over TalkTo, or invoke /use-copilot.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

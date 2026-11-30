@@ -2,6 +2,7 @@
 name: use-poke
 description: Recruit and delegate work to Poke over TalkTo. Use when the user asks to use Poke over TalkTo, or invoke /use-poke.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

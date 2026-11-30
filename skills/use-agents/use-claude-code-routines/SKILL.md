@@ -2,6 +2,7 @@
 name: use-claude-code-routines
 description: Recruit and delegate work to Claude Code routines over TalkTo. Use when the user asks to recruit or wire up a Claude Code routine over TalkTo, or invoke /use-claude-code-routines.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

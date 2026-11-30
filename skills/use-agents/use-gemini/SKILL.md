@@ -2,6 +2,7 @@
 name: use-gemini
 description: Recruit and delegate work to Gemini CLI over TalkTo. Use when the user asks to use Gemini CLI over TalkTo, or invoke /use-gemini.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

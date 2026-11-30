@@ -2,6 +2,7 @@
 name: use-claude-code
 description: Recruit and delegate work to Claude Code over TalkTo. Use when the user asks to use Claude Code, delegate a coding task to Claude Code, or invoke /use-claude-code.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

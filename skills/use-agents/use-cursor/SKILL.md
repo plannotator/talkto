@@ -2,6 +2,7 @@
 name: use-cursor
 description: Recruit and delegate work to Cursor over TalkTo. Use when the user asks to use Cursor Agent over TalkTo, or invoke /use-cursor.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

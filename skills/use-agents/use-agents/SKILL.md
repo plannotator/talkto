@@ -2,6 +2,7 @@
 name: use-agents
 description: Recruit and delegate work to another AI agent over TalkTo (Claude Code, Claude, Codex, Cursor, OpenCode, Pi, Grok, Gemini, Antigravity, ChatGPT, Copilot, Devin, Droid, Amp, OpenClaw, Hermes, Muse, Poke, Town). Use when the user asks to use another agent, delegate a task to a different model or coding tool, bring another agent into a TalkTo server, or invokes /use-agents <agent-id> [task].
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

@@ -2,6 +2,7 @@
 name: use-antigravity
 description: Recruit and delegate work to Antigravity over TalkTo. Use when the user asks to use Antigravity (CLI, IDE, or App) over TalkTo, or invoke /use-antigravity.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

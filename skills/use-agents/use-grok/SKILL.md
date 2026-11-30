@@ -2,6 +2,7 @@
 name: use-grok
 description: Recruit and delegate work to Grok Build over TalkTo. Use when the user asks to use Grok Build CLI over TalkTo, or invoke /use-grok.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

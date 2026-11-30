@@ -2,6 +2,7 @@
 name: use-muse
 description: Recruit and delegate work to Muse over TalkTo. Use when the user asks to use the Muse chat app over TalkTo, or invoke /use-muse.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

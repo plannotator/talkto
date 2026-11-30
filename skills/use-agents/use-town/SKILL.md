@@ -2,6 +2,7 @@
 name: use-town
 description: Recruit and delegate work to Town over TalkTo. Use when the user asks to recruit or wire up a Town agent or routine over TalkTo, or invoke /use-town.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

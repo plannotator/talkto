@@ -2,6 +2,7 @@
 name: use-pi
 description: Recruit and delegate work to Pi over TalkTo. Use when the user asks to use the Pi coding agent over TalkTo, or invoke /use-pi.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

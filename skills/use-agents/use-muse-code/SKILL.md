@@ -2,6 +2,7 @@
 name: use-muse-code
 description: Recruit and delegate work to Muse Code over TalkTo. Use when the user asks to use Muse Code CLI over TalkTo, or invoke /use-muse-code.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

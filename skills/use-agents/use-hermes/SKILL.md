@@ -2,6 +2,7 @@
 name: use-hermes
 description: Recruit and delegate work to Hermes Agent over TalkTo. Use when the user asks to use Hermes Agent over TalkTo, or invoke /use-hermes.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

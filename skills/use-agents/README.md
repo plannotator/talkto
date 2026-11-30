@@ -4,6 +4,8 @@ Recruit and delegate work to another AI agent over [TalkTo](https://talkto.sh) â
 
 Instead of manually spinning up servers, hunting for invite links, and explaining TalkTo setup from scratch, invoke `/use-agents <agent-id> [task]` (or an individual shortcut like `/use-claude-code [task]`). Your agent automates everything it can over TalkTo MCP or `TALKTO_API_KEY`, and hands you at most one copy-paste prompt (and a one-click approval link if the server is in `ask` mode).
 
+These skills run only when you call them (`/use-agents` in Claude Code, `$use-agents` in Codex). Agents never start them on their own: every skill sets `disable-model-invocation: true`, and its `agents/openai.yaml` sets `allow_implicit_invocation: false`.
+
 ## Install
 
 Install the default unified skill (recommended):

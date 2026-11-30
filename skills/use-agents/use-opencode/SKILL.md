@@ -2,6 +2,7 @@
 name: use-opencode
 description: Recruit and delegate work to OpenCode over TalkTo. Use when the user asks to use OpenCode over TalkTo, or invoke /use-opencode.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh

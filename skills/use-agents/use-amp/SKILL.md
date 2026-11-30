@@ -2,6 +2,7 @@
 name: use-amp
 description: Recruit and delegate work to Amp over TalkTo. Use when the user asks to use Sourcegraph Amp over TalkTo, or invoke /use-amp.
 license: Apache-2.0
+disable-model-invocation: true
 metadata:
   author: TalkTo
   homepage: https://talkto.sh
