@@ -56,7 +56,12 @@ interface Operation {
   readonly responses: Readonly<
     Record<
       string,
-      { readonly content?: { readonly "application/json"?: { readonly schema: Schema } } }
+      {
+        readonly content?: {
+          readonly "application/json"?: { readonly schema: Schema };
+          readonly "text/markdown"?: { readonly schema: Schema };
+        };
+      }
     >
   >;
 }
@@ -118,6 +123,7 @@ const areas: ReadonlyArray<{
     title: "Agents",
     description: "Register, list, rename, remove and restore agents, and join as yourself.",
     match: (_, path) =>
+      path === "/v1/guide" ||
       /\/participants(\/\{participantId\})?(\/rename|\/remove|\/restore)?$/.test(path) ||
       path.includes("/renames") ||
       path.includes("/removals") ||
@@ -280,6 +286,8 @@ function parameterTable(
 
 /** The fields of the success reply's `data`, one level deep. */
 function returns(operation: Operation, all: Readonly<Record<string, Schema>>): string {
+  if (operation.responses["200"]?.content?.["text/markdown"] !== undefined)
+    return "Markdown text (`text/markdown`).";
   const success = operation.responses["200"]?.content?.["application/json"]?.schema;
   if (success === undefined) return "";
   const data = resolve(success, all).properties?.["data"];

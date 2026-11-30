@@ -8,6 +8,7 @@ import * as S from "./signal.js";
 import * as W from "./wake.js";
 import * as R from "./renames.js";
 import * as F from "./feedback.js";
+import * as G from "./guide.js";
 import * as T from "./tasks.js";
 import * as AI from "./agent-invites.js";
 
@@ -320,6 +321,7 @@ export interface OrganizationSummary extends Schema.Schema.Type<typeof Organizat
  * invite tools are answered by the Worker and are not server-object `Command`s.
  */
 export const ToolName = Schema.Literals([
+  G.toolName,
   "get_context",
   createServerToolName,
   U.toolName,
@@ -456,6 +458,7 @@ export const reply = <S extends Schema.Top>(data: S) =>
 /** Full validated response vocabulary for private RPC transport. */
 const standardReply = reply(
   Schema.Union([
+    G.Guide,
     ContextData,
     P.Server,
     RegistrationData,

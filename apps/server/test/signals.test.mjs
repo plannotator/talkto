@@ -88,6 +88,11 @@ test("a signal link counts only the participant's incoming messages and reveals 
   const s = await setup(t);
   const minted = await s.mint(s.ana);
   const link = minted.data;
+  assert.match(minted.meta.instructions.text, /watcher/i);
+  assert.match(minted.meta.instructions.text, /session-start note/i);
+  assert.match(minted.meta.instructions.text, /revoke_signal/);
+  assert.match(link.procedure, /session-start note/i);
+  assert.match(link.procedure, /revoke_signal/);
   assert.match(
     link.url,
     /^https:\/\/talkto\.test\/v1\/signals\/[0-9a-f-]{36}\/[0-9a-f-]{36}\.[\w-]{43}$/,

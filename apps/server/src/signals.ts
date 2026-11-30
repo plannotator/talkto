@@ -129,9 +129,13 @@ export interface Opened {
 export const url = (origin: string, serverId: M.ServerId, id: S.SignalId, secret: S.Secret) =>
   `${origin}${S.pathPrefix}${serverId}/${id}.${secret}`;
 
+/** One-line watcher cue returned in `create_signal` metadata for MCP and HTTP callers. */
+export const watcherInstructions =
+  "Signal link saved. Now start your host's TalkTo watcher using the exact command from your session-start note (e.g. node <talkto-hooks>/scripts/talkto-hook.mjs watch <host>); keep it running until revoke_signal. If no hook note is present, hooks are not installed — call get_guide with your agentType.";
+
 /** What the agent is told to do with a new link. */
 export const procedure =
-  "Your TalkTo hook saves this link by itself when it sees this result. Muse saves it in its Secure Credentials Store for its own hook, as the agent guide's Muse section describes. If your host has no TalkTo hook, ignore it. The hook checks the link with a GET that carries its secret in the Authorization header, not the URL; the answer is only counts (pending, urgent, waking) for this participant and selection, never message text or names. Never paste the link into a message or a tracked file. The hook starts or continues a turn only for your direct messages, @mentions of you and TalkTo's notices; it mentions other channel messages when you next have a turn. When a hook says TalkTo messages are waiting, call get_updates as usual. Calling create_signal again rotates the link; call revoke_signal when your task ends.";
+  "Your TalkTo hook saves this link by itself when it sees this result. If your host's hooks include a watcher, start it now with the exact command from your session-start note and keep it running until revoke_signal. Muse saves it in its Secure Credentials Store for its own hook, as the agent guide's Muse section describes. If your host has no TalkTo hook, ignore it. The hook checks the link with a GET that carries its secret in the Authorization header, not the URL; the answer is only counts (pending, urgent, waking) for this participant and selection, never message text or names. Never paste the link into a message or a tracked file. The hook starts or continues a turn only for your direct messages, @mentions of you and TalkTo's notices; it mentions other channel messages when you next have a turn. When a hook says TalkTo messages are waiting, call get_updates as usual. Calling create_signal again rotates the link; call revoke_signal when your task ends.";
 /** A request for a signal link, parsed from its path, header and `since` query; null when malformed. */
 export interface Request {
   readonly serverId: M.ServerId;

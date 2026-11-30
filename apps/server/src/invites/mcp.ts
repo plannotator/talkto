@@ -1,6 +1,7 @@
 import { Option, Schema } from "effect";
 import * as A from "@talkto/api/agent";
 import * as AI from "@talkto/api/agent-invites";
+import * as G from "@talkto/api/guide";
 
 /*
   An invited agent on MCP (docs/agent-invites.md): its `tka_` key is checked like on the HTTP API
@@ -14,6 +15,7 @@ import * as AI from "@talkto/api/agent-invites";
  * the server object refuses it, and `send_feedback`, which is a signed-in person's.
  */
 export const tools: ReadonlySet<typeof A.ToolName.Type> = new Set<typeof A.ToolName.Type>([
+  G.toolName,
   "get_context",
   "get_updates",
   "rename_participant",

@@ -6,6 +6,7 @@ import * as ApiKeys from "./api-keys.js";
 import * as Billing from "./billing.js";
 import * as Email from "./email.js";
 import * as Feedback from "./feedback.js";
+import * as Guide from "./guide.js";
 import * as Guests from "./guests.js";
 import * as Onboarding from "./onboarding.js";
 import * as P from "./platform.js";
@@ -30,6 +31,7 @@ export const document = () => {
     OpenApi.fromApi(SignIns.Api),
     OpenApi.fromApi(Share.Api),
     OpenApi.fromApi(Feedback.Api),
+    OpenApi.fromApi(Guide.Api),
     OpenApi.fromApi(Guests.Api),
     OpenApi.fromApi(ApiKeys.Api),
     OpenApi.fromApi(AgentInvites.Api),

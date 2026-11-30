@@ -37,7 +37,7 @@ import * as ActivityD1 from "./platform/activity-d1.js";
 import * as Servers from "./platform/servers.js";
 import * as WorkOS from "./platform/workos.js";
 import { installGuide } from "@talkto/api/agent-guides";
-import { agentGuide } from "./guide.js";
+import { agentGuide, serveGuide } from "./guide.js";
 import skill from "./skill.md";
 import * as Llms from "./llms.js";
 import * as Robots from "./robots.js";
@@ -233,6 +233,7 @@ const joinIngress = Effect.fn("Hosted.mcpJoin")(function* (
           ),
         ).then((response) => InvitesMcp.reply(response, toolMeta)),
       at,
+      BoardSettings.memoryFromEnv(env),
     ),
   );
 });
@@ -894,6 +895,8 @@ export function makeWorker(
                 headers: { "content-type": "text/plain; charset=utf-8" },
               },
             );
+          if (url.pathname === "/v1/guide")
+            return serveGuide(url, url.origin, BoardSettings.memoryFromEnv(env), meta);
           if (url.pathname === InvitePage.path) return InvitePage.serve(url.origin);
           if (url.pathname === "/skill.md")
             return new Response(renderDocumentation(skill, url.origin), {

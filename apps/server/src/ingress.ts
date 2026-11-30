@@ -15,7 +15,8 @@ import * as UpdateSignal from "./update-signal.js";
 import * as UpdateWait from "./update-wait.js";
 import { run } from "@talkto/telemetry/effect";
 import { installGuide } from "@talkto/api/agent-guides";
-import { agentGuide } from "./guide.js";
+import { agentGuide, serveGuide } from "./guide.js";
+import * as GuideApi from "@talkto/api/guide";
 import skill from "./skill.md";
 import { renderDocumentation } from "@talkto/api/documentation";
 
@@ -59,6 +60,8 @@ export function makeWorker(authenticate: Authenticate): ExportedHandler<Env> {
             headers: { "content-type": "text/plain; charset=utf-8" },
           },
         );
+      if (request.method === "GET" && url.pathname === "/v1/guide")
+        return serveGuide(url, url.origin, BoardSettings.memoryFromEnv(env), meta);
       if (request.method === "GET" && url.pathname === "/skill.md")
         return new Response(renderDocumentation(skill, url.origin), {
           headers: { "content-type": "text/markdown; charset=utf-8" },
@@ -66,8 +69,18 @@ export function makeWorker(authenticate: Authenticate): ExportedHandler<Env> {
       const guide = request.method === "GET" ? installGuide(url.pathname, url.origin) : null;
       if (guide !== null)
         return new Response(guide, { headers: { "content-type": "text/markdown; charset=utf-8" } });
-      if (request.method === "GET" && url.pathname === "/openapi.json")
-        return Response.json(OpenApi.fromApi(Api));
+      if (request.method === "GET" && url.pathname === "/openapi.json") {
+        const core = OpenApi.fromApi(Api);
+        const guideSpec = OpenApi.fromApi(GuideApi.Api);
+        return Response.json({
+          ...core,
+          paths: { ...core.paths, ...guideSpec.paths },
+          components: {
+            ...core.components,
+            schemas: { ...core.components?.schemas, ...guideSpec.components?.schemas },
+          },
+        });
+      }
       // Signal links carry their own capability and reach only the configured local server.
       if (Signals.isSignalPath(url.pathname)) {
         const local = await Effect.runPromise(Configuration.read(env).pipe(Effect.result));

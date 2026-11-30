@@ -1031,6 +1031,7 @@ test("an agent joins over /mcp/join with no sign-in, then works on /mcp with its
   assert.equal(listed.status, 200, JSON.stringify(listed.json));
   assert.deepEqual(listed.json.result.tools.map((tool) => tool.name).sort(), [
     "check_agent_invite",
+    "get_guide",
     "redeem_agent_invite",
   ]);
   assert.equal(listed.headers.get("www-authenticate"), null);

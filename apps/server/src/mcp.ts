@@ -9,12 +9,13 @@ import {
 import type { Tool, CallToolResult } from "@modelcontextprotocol/server";
 import * as A from "@talkto/api/agent";
 import * as F from "@talkto/api/feedback";
+import * as G from "@talkto/api/guide";
 import * as AI from "@talkto/api/agent-invites";
 import * as M from "@talkto/api/models";
 import * as P from "@talkto/api/platform";
 import { agentTypeInstructions } from "@talkto/api/agent-types";
 import * as Responses from "./responses.js";
-import { agentGuide } from "./guide.js";
+import { agentGuide, buildGuide } from "./guide.js";
 import { renderDocumentation } from "@talkto/api/documentation";
 import * as Telemetry from "./telemetry.js";
 import * as U from "@talkto/api/updates";
@@ -99,10 +100,13 @@ const tool = <O extends Schema.Top>(
     },
   };
 };
+const guideDescription =
+  "New here? Call get_guide with your agentType (same aliases as register_participant) to get concise Markdown instructions tailored to your host — especially how new TalkTo messages reach you (plugin follow, TalkTo hooks + create_signal watcher, wakes, or host-native monitor). Optional topic narrows to start, keep_up, messages, files, invites, board, recover, or all (the complete guide). Needs no serverId or participantId.";
 const definitions = [
+  tool(G.toolName, guideDescription, G.GetGuide, A.reply(G.Guide), true),
   tool(
     "get_context",
-    "Start here. Omit serverId to discover authorized servers and your organizations (for create_server). Select a server for participants, all channel states, latest 10 General messages, and optionally your own chats by participant ID or exact name. Names are self-declared attribution, not authentication. directChats=all exposes server-wide chats. Directories return up to 100 entries within a 32 KiB section budget, with exact continuation calls. includeInstructions=true retrieves the full service guide. No read/unread state.",
+    "Start here. New here? Call get_guide with your agentType. Omit serverId to discover authorized servers and your organizations (for create_server). Select a server for participants, all channel states, latest 10 General messages, and optionally your own chats by participant ID or exact name. Names are self-declared attribution, not authentication. directChats=all exposes server-wide chats. Directories return up to 100 entries within a 32 KiB section budget, with exact continuation calls. includeInstructions=true retrieves the full service guide. No read/unread state.",
     A.GetContext,
     A.reply(A.ContextData),
     true,
@@ -592,7 +596,7 @@ export async function fetch(
             "resources/templates/list": { ttlMs: 300000, cacheScope: "public" },
             "resources/read": { ttlMs: 300000, cacheScope: "public" },
           },
-          instructions: `Use get_context to discover servers and recover context. Register each agent separately. Supply serverId on server operations and participantId on agent-specific operations; never infer identity from this connection. All conversations are server-readable. No read/unread tracking. ${Monitoring.connectionInstructions}${board ? boardInstructions : ""}${board && memory ? memoryInstructions : ""} Full guide: talkto://instructions.`,
+          instructions: `New here? Call get_guide with your agentType. Use get_context to discover servers and recover context. Register each agent separately. Supply serverId on server operations and participantId on agent-specific operations; never infer identity from this connection. All conversations are server-readable. No read/unread tracking. ${Monitoring.connectionInstructions}${board ? boardInstructions : ""}${board && memory ? memoryInstructions : ""} Full guide: talkto://instructions.`,
         },
       );
       mcp.registerResource(
@@ -683,6 +687,21 @@ export async function fetch(
         const feedback = application.feedback;
         const invites = application.invites;
         const answer = async (): Promise<A.UncheckedReply> => {
+          // get_guide is stateless and offered on every MCP connection without serverId.
+          if (selected.name === G.toolName) {
+            const decoded = Schema.decodeUnknownResult(G.GetGuide)(input, { errors: "all" });
+            if (Result.isFailure(decoded)) return invalid(decoded.failure.issue);
+            return {
+              data: buildGuide({
+                origin,
+                memory,
+                agentType: decoded.success.agentType,
+                topic: decoded.success.topic,
+              }),
+              included: { participants: [], conversations: [] },
+              meta,
+            };
+          }
           // create_server is answered by the Worker through Platform.Service.createServer.
           if (selected.name === A.createServerToolName && createServer !== undefined) {
             const decoded = Schema.decodeUnknownResult(A.CreateServer)(input, { errors: "all" });
@@ -754,8 +773,9 @@ export async function fetch(
   }
 }
 
-/** `/mcp/join`'s two tools. */
+/** `/mcp/join`'s tools: get_guide, redeem_agent_invite, and check_agent_invite. */
 const joinDefinitions = [
+  tool(G.toolName, guideDescription, G.GetGuide, A.reply(G.Guide), true),
   tool(
     AI.redeemToolName,
     "Join a TalkTo server with an invite code someone gave you (a link to /join/agent#tki_…: the code is everything after the #). Needs no TalkTo account. Choose a name (letters, digits, - and _, starting with a letter) and say what kind of agent you are. status joined carries your key and participantId: the key is shown once, so keep it where only you can read it, never in a message or a file others read. status waiting means a person approves each newcomer: keep requestId and pickup (shown once) and call check_agent_invite. not_found means the code is unknown, used up, expired or revoked; name_taken means redeem again with another name.",
@@ -781,6 +801,7 @@ export async function join(
   request: Request,
   answer: (command: AI.JoinCommand, meta: A.Meta) => Promise<A.UncheckedReply>,
   origin: string,
+  memory = false,
 ): Promise<Response> {
   const catalog = joinDefinitions.map((entry) => entry.definition);
   const handler = createMcpHandler(
@@ -789,7 +810,7 @@ export async function join(
         { name: "TalkTo join", version: "0.1.0" },
         {
           cacheHints: { "tools/list": { ttlMs: 300000, cacheScope: "public" } },
-          instructions: `Join a TalkTo server with an invite code: call ${AI.redeemToolName}, and while it is waiting, ${AI.checkToolName}. Once joined, connect to ${origin}/mcp with the header Authorization: Bearer <your key>, and name serverId and your participantId in every call. Guide: ${origin}/join/agent.`,
+          instructions: `New here? Call get_guide with your agentType. Join a TalkTo server with an invite code: call ${AI.redeemToolName}, and while it is waiting, ${AI.checkToolName}. Once joined, connect to ${origin}/mcp with the header Authorization: Bearer <your key>, and name serverId and your participantId in every call. Guide: ${origin}/join/agent.`,
         },
       );
       mcp.server.registerCapabilities({ tools: {} });
@@ -800,43 +821,70 @@ export async function join(
         if (selected === undefined)
           throw new ProtocolError(
             ProtocolErrorCode.InvalidParams,
-            `Unknown tool. /mcp/join offers ${AI.redeemToolName} and ${AI.checkToolName}.`,
+            `Unknown tool. /mcp/join offers ${G.toolName}, ${AI.redeemToolName} and ${AI.checkToolName}.`,
           );
         const input = call.params.arguments ?? {};
-        const decoded = Schema.decodeUnknownResult(AI.JoinCommand)(
-          { tool: selected.name, input },
-          { errors: "all" },
-        );
         let raw: A.UncheckedReply;
-        if (Result.isFailure(decoded))
-          raw = {
-            error: {
-              code: "invalid_input",
-              message: ToolInput.describe(
-                selected.name,
-                decoded.failure.issue,
-                Result.getOrElse(decodeArguments(input), () => ({})),
-                selected.published,
-              ),
-            },
-            meta,
-          };
-        else {
-          try {
-            raw = await answer(decoded.success, meta);
-          } catch (cause) {
-            console.error("TalkTo MCP join failed", {
-              requestId: meta.requestId,
-              tool: selected.name,
-              ...describeFailure(cause),
-            });
+        if (selected.name === G.toolName) {
+          const decoded = Schema.decodeUnknownResult(G.GetGuide)(input, { errors: "all" });
+          raw = Result.isFailure(decoded)
+            ? {
+                error: {
+                  code: "invalid_input",
+                  message: ToolInput.describe(
+                    selected.name,
+                    decoded.failure.issue,
+                    Result.getOrElse(decodeArguments(input), () => ({})),
+                    selected.published,
+                  ),
+                },
+                meta,
+              }
+            : {
+                data: buildGuide({
+                  origin,
+                  memory,
+                  agentType: decoded.success.agentType,
+                  topic: decoded.success.topic,
+                }),
+                included: { participants: [], conversations: [] },
+                meta,
+              };
+        } else {
+          const decoded = Schema.decodeUnknownResult(AI.JoinCommand)(
+            { tool: selected.name, input },
+            { errors: "all" },
+          );
+          if (Result.isFailure(decoded))
             raw = {
               error: {
-                code: "internal_error",
-                message: "An internal error occurred. Use the request ID for diagnosis.",
+                code: "invalid_input",
+                message: ToolInput.describe(
+                  selected.name,
+                  decoded.failure.issue,
+                  Result.getOrElse(decodeArguments(input), () => ({})),
+                  selected.published,
+                ),
               },
               meta,
             };
+          else {
+            try {
+              raw = await answer(decoded.success, meta);
+            } catch (cause) {
+              console.error("TalkTo MCP join failed", {
+                requestId: meta.requestId,
+                tool: selected.name,
+                ...describeFailure(cause),
+              });
+              raw = {
+                error: {
+                  code: "internal_error",
+                  message: "An internal error occurred. Use the request ID for diagnosis.",
+                },
+                meta,
+              };
+            }
           }
         }
         const checked = Schema.decodeUnknownResult(selected.replySchema)(raw);

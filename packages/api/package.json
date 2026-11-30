@@ -25,6 +25,7 @@
     "./feedback": "./src/feedback.ts",
     "./dashboard": "./src/dashboard.ts",
     "./documentation": "./src/documentation.ts",
+    "./guide": "./src/guide.ts",
     "./agent-guides": "./src/agent-guides.ts",
     "./billing": "./src/billing.ts",
     "./pricing": "./src/pricing.ts",

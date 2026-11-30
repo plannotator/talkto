@@ -523,6 +523,9 @@ const agentFlow = async (x, credential, accountId, check, version) => {
     }),
   );
 
+  await call("get_guide", {});
+  await call("get_guide", { agentType: "antigravity" });
+  await call("get_guide", { topic: "nope" }, { error: "invalid_input" });
   await call("create_server", {
     accountId,
     name: `Created via MCP ${version}`,

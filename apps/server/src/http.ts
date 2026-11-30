@@ -753,6 +753,10 @@ const handlers = HttpApiBuilder.group(Api, "server", (routes) =>
               minIntervalSeconds: S.minIntervalSeconds,
               procedure: Signals.procedure,
             },
+            meta: {
+              ...minted.meta,
+              instructions: { ...minted.meta.instructions, text: Signals.watcherInstructions },
+            },
           };
         }),
       revokeSignals: ({ params }) =>
