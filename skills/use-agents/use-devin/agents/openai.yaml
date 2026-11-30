@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Devin (TalkTo)"
+  short_description: "Recruit and delegate work to Devin over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-devin to recruit Devin on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Hermes Agent (TalkTo)"
+  short_description: "Recruit and delegate work to Hermes Agent over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-hermes to recruit Hermes Agent on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Pi (TalkTo)"
+  short_description: "Recruit and delegate work to Pi coding agent over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-pi to recruit Pi on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

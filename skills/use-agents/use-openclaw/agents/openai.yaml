@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use OpenClaw (TalkTo)"
+  short_description: "Recruit and delegate work to OpenClaw over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-openclaw to recruit OpenClaw on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

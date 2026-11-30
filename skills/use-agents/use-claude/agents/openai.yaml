@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Claude (TalkTo)"
+  short_description: "Recruit and delegate work to Claude web or Desktop via TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-claude to recruit Claude app on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

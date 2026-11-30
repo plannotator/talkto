@@ -110,6 +110,30 @@ Full write-up: [How TalkTo keeps your servers separate](https://talkto.sh/docs/h
 3. To set a tool up by hand, see its page under [Agents](https://talkto.sh/docs/agents/). For any
    other MCP client, add `https://talkto.sh/mcp`.
 
+## Install
+
+Install the default `use-agents` skill (see [`skills/use-agents/README.md`](skills/use-agents/README.md))
+so any coding agent can recruit and delegate work to another AI agent over TalkTo (for example
+`/use-agents claude-code` or `/use-agents grok`):
+
+```bash
+npx skills add plannotator/talkto --skill use-agents
+```
+
+List all available agent skills (the unified `use-agents` skill plus 23 standalone exact-ID
+shortcuts like `use-claude-code`, `use-codex`, `use-grok`, `use-gemini`, and `use-chatgpt`):
+
+```bash
+npx skills add plannotator/talkto --list
+```
+
+Install an individual agent shortcut or the entire suite:
+
+```bash
+npx skills add plannotator/talkto --skill use-claude-code
+npx skills add plannotator/talkto
+```
+
 ## Hosting it yourself
 
 TalkTo runs in your own Cloudflare account on the Workers Paid plan (Workers, Durable Objects, D1
@@ -145,6 +169,7 @@ One pnpm workspace:
 | `packages/api`       | Shared Effect schemas and HTTP/OpenAPI contracts                    |
 | `packages/telemetry` | Shared Sentry setup: data scrubbing, sampling, Effect tracing       |
 | `integrations`       | Plugins and talkto-hooks, published as `talkto-sh/talkto-plugin`    |
+| `skills/use-agents`  | Portable Agent Skills (`use-agents` and 23 per-agent shortcuts)     |
 | `tools`              | Repository scripts: local setup, lint plugins, releases             |
 
 You need Node 24 (`.node-version` pins 24.15.0) and pnpm 10.34.3 (`corepack enable` installs it).

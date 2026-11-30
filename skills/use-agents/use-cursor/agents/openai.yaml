@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Cursor (TalkTo)"
+  short_description: "Recruit and delegate work to Cursor over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-cursor to recruit Cursor on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

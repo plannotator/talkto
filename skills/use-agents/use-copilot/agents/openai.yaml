@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Copilot (TalkTo)"
+  short_description: "Recruit and delegate work to VS Code Copilot over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-copilot to recruit VS Code & GitHub Copilot on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

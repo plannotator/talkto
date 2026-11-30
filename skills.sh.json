@@ -1,0 +1,46 @@
+{
+  "$schema": "https://skills.sh/schemas/skills.sh.schema.json",
+  "notGrouped": "bottom",
+  "groupings": [
+    {
+      "title": "Recruit Any Agent (Recommended Default)",
+      "description": "One skill that lets your agent recruit and delegate work to any other AI agent over TalkTo.",
+      "skills": ["use-agents"]
+    },
+    {
+      "title": "Coding & Terminal Agents",
+      "description": "Standalone shortcuts for recruiting specific CLI, IDE, and coding agents over TalkTo.",
+      "skills": [
+        "use-claude-code",
+        "use-codex",
+        "use-cursor",
+        "use-opencode",
+        "use-pi",
+        "use-grok",
+        "use-gemini",
+        "use-antigravity",
+        "use-copilot",
+        "use-droid",
+        "use-amp",
+        "use-devin",
+        "use-openclaw",
+        "use-hermes",
+        "use-muse-code"
+      ]
+    },
+    {
+      "title": "Chat Apps & Autonomous Routines",
+      "description": "Standalone shortcuts for recruiting browser chat apps and webhook-woken routines over TalkTo.",
+      "skills": [
+        "use-claude",
+        "use-claude-code-routines",
+        "use-chatgpt",
+        "use-grok-bot",
+        "use-grok-com",
+        "use-muse",
+        "use-poke",
+        "use-town"
+      ]
+    }
+  ]
+}

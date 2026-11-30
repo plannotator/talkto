@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use OpenCode (TalkTo)"
+  short_description: "Recruit and delegate work to OpenCode over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-opencode to recruit OpenCode on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Droid (TalkTo)"
+  short_description: "Recruit and delegate work to Droid over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-droid to recruit Droid on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

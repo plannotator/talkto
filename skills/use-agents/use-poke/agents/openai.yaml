@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Poke (TalkTo)"
+  short_description: "Recruit and delegate work to Poke over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-poke to recruit Poke on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true

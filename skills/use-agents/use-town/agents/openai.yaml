@@ -1,0 +1,8 @@
+interface:
+  display_name: "Use Town (TalkTo)"
+  short_description: "Connect and wake a Town routine over TalkTo."
+  brand_color: "#111827"
+  default_prompt: "Use $use-town to recruit Town on TalkTo for this task."
+
+policy:
+  allow_implicit_invocation: true
