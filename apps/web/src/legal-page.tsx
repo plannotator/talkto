@@ -542,7 +542,7 @@ function Privacy() {
         <ul className="lg-list">
           <li>
             Cookies: <code>__Host-talkto-session</code> keeps you signed in. It is sealed, scripts
-            on the page cannot read it, and it lasts up to 30 days from its last renewal.{" "}
+            on the page cannot read it, and it lasts up to 90 days from its last renewal.{" "}
             <code>__Host-talkto-login</code> lasts 10 minutes during sign-in. There are no
             advertising or analytics cookies.
           </li>

@@ -309,6 +309,8 @@ test("website login binds PKCE state, protects cookie mutations, and keeps MCP a
   assert.match(session, /HttpOnly/);
   assert.match(session, /Secure/);
   assert.match(session, /SameSite=Lax/);
+  // 90 days, matching WorkOS's inactivity timeout.
+  assert.match(session, /Max-Age=7776000/);
   const cookie = session.split(";")[0];
   const me = await x.raw("/v1/me", { headers: { cookie } });
   assert.equal(me.status, 200, await me.clone().text());
@@ -388,10 +390,11 @@ test("website sessions refresh through the WorkOS SDK and survive transient prov
   x.provider.refreshStatus = 200;
   const refreshed = await x.raw("/v1/me", { headers: { cookie } });
   assert.equal(refreshed.status, 200, await refreshed.clone().text());
-  const rotated = refreshed.headers
+  const renewal = refreshed.headers
     .getSetCookie()
-    .find((c) => c.startsWith("__Host-talkto-session="))
-    .split(";")[0];
+    .find((c) => c.startsWith("__Host-talkto-session="));
+  assert.match(renewal, /Max-Age=7776000/);
+  const rotated = renewal.split(";")[0];
   assert.notEqual(rotated, cookie);
   assert.equal((await x.raw("/v1/me", { headers: { cookie: rotated } })).status, 200);
   x.provider.refreshStatus = 400;

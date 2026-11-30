@@ -9,6 +9,8 @@ import * as Responses from "./responses.js";
 const loginCookie = "__Host-talkto-login";
 /** Host-only browser credential. MCP continues to require its own bearer token. */
 export const sessionCookie = "__Host-talkto-session";
+/** Matches WorkOS's 90-day inactivity timeout; each refresh renews it. */
+const sessionLifetime = "90 days";
 const invalid = () =>
   new Model.Failure({
     code: "unauthenticated",
@@ -141,7 +143,7 @@ const create = (
       return yield* unavailable();
     return {
       accessToken: Redacted.make(refreshed.session.accessToken),
-      setCookie: cookie(sessionCookie, refreshed.sealedSession, "30 days"),
+      setCookie: cookie(sessionCookie, refreshed.sealedSession, sessionLifetime),
     };
   });
   const route = Effect.fn("Browser.route")(function* (request: Request) {
@@ -243,7 +245,7 @@ const create = (
       }
       headers.append(
         "set-cookie",
-        cookie(sessionCookie, Redacted.value(outcome.success.session), "30 days"),
+        cookie(sessionCookie, Redacted.value(outcome.success.session), sessionLifetime),
       );
       return redirect(`${origin}${outcome.success.returnTo}`);
     }
