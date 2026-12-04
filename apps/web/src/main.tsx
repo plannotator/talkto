@@ -7,6 +7,7 @@ import { startEarlyRequests } from "./early-requests.js";
 import { captureShareCode } from "./share-link.js";
 import { loadVisitCounter } from "./hackathon.js";
 import { loadChunk } from "./stale-chunks.js";
+import { tolerateTranslators } from "./translator-guard.js";
 import "./base.css";
 import "./application.css";
 import "./edges.css";
@@ -19,6 +20,8 @@ import "./legal-page.css";
 import "./edges";
 
 Telemetry.initialize();
+// Before React mounts: a page translator must not crash the page (translator-guard.ts).
+tolerateTranslators(Node.prototype);
 // A share link's code (`?ref=`) is kept for after sign-up and removed from the address bar.
 captureShareCode();
 // Dev-only worst-case data switch; the condition is false at build time unless VITE_BREAK_UI=1.

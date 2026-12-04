@@ -305,8 +305,10 @@ export function Walkthrough({
               {steps.length} {steps.length === 1 ? "step" : "steps"} · about {minutesFor(steps)}{" "}
               minutes
             </p>
+            {/* One text node: a page translator (Chrome's Translate) replaces text nodes, and React
+                then fails to update a second one when the tool changes (Sentry TALKTO-WEB-R). */}
             <h3 id="walk-heading" ref={heading} tabIndex={-1}>
-              Here’s how we’ll connect {toolName(guide)}
+              {`Here’s how we’ll connect ${toolName(guide)}`}
             </h3>
             {ways !== null && (
               <ConnectWays

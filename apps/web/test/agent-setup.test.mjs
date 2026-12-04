@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
 import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup, renderToString } from "react-dom/server";
 import { createServer as createVite } from "vite";
 import { brandMisspellings, testedClaim, words } from "./copy-rules.mjs";
 
@@ -145,21 +145,27 @@ test("every dialog recipe matches the agent guide", async (t) => {
       // The rendered step: every code block and inline code is from the guide; no tested label.
       // The plan, then every step's page, with "Answers on its own" chosen so the wake steps render.
       const noop = () => {};
-      const plan = renderToStaticMarkup(
-        createElement(Walkthrough, {
-          guide: agent,
-          mcpUrl,
-          serverName: "Release",
-          prompt: "Join Release.",
-          waking: true,
-          setWaking: noop,
-          switchGuide: noop,
-          joined: null,
-          autoStart: () => null,
-          finish: noop,
-          chooseAnother: noop,
-        }),
-      );
+      const walkthrough = createElement(Walkthrough, {
+        guide: agent,
+        mcpUrl,
+        serverName: "Release",
+        prompt: "Join Release.",
+        waking: true,
+        setWaking: noop,
+        switchGuide: noop,
+        joined: null,
+        autoStart: () => null,
+        finish: noop,
+        chooseAnother: noop,
+      });
+      const plan = renderToStaticMarkup(walkthrough);
+      // The plan's heading is one text node: a page translator replaces text nodes, and React
+      // cannot update the second of two when the tool changes (Sentry TALKTO-WEB-R).
+      const heading = /<h3 id="walk-heading"[^>]*>([\s\S]*?)<\/h3>/.exec(
+        renderToString(walkthrough),
+      )?.[1];
+      assert.ok(heading !== undefined, `${at}the plan has its heading`);
+      assert.doesNotMatch(heading, /<!-- -->/, `${at}the plan heading is one text node`);
       // One page is one thing to do, under a short title of its own.
       for (const waking of [true, false]) {
         const titles = planOf(agent, setup, "Release", waking, false).map((step) => step.title);
