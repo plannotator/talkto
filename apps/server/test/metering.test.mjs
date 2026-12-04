@@ -492,6 +492,13 @@ test("billing shows the exact count while servers hold blocks, asking only the s
   const unknown = await usage();
   assert.deepEqual([unknown.used, unknown.usageUpperBound, unknown.counted], [3, 67, undefined]);
   await b.meter("/configure", { failUnreported: false });
+  // A holder that never answers leaves the range too, within seconds, not the page's own limit.
+  await b.meter("/configure", { hangUnreported: true });
+  const started = Date.now();
+  const stuck = await usage();
+  assert.ok(Date.now() - started < 5_000, "a stuck server does not hold the Billing page");
+  assert.deepEqual([stuck.used, stuck.usageUpperBound, stuck.counted], [3, 67, undefined]);
+  await b.meter("/configure", { hangUnreported: false });
   // Once every block is reported, `used` is exact and nothing more is added.
   await a.meter("/report");
   await b.meter("/report");

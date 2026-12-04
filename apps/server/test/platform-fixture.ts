@@ -1247,11 +1247,14 @@ export class PlatformTestServer extends TalkToServer {
     restart?: boolean;
     failReports?: number;
     failUnreported?: boolean;
+    hangUnreported?: boolean;
   }) {
     if (input.failReports !== undefined)
       await this.ctx.storage.put("test-fail-reports", input.failReports);
     if (input.failUnreported !== undefined)
       await this.ctx.storage.put("test-fail-unreported", input.failUnreported);
+    if (input.hangUnreported !== undefined)
+      await this.ctx.storage.put("test-hang-unreported", input.hangUnreported);
     if (input.at !== undefined) await this.ctx.storage.put("test-clock", input.at);
     if (input.at !== undefined) this.testTime = input.at;
     if (input.failWrite === true)
@@ -1270,10 +1273,15 @@ export class PlatformTestServer extends TalkToServer {
     }
     return super.reportUsage(input);
   }
-  /** The read-only ask for unreported usage, failing while `failUnreported` is set. */
+  /**
+   * The read-only ask for unreported usage, failing while `failUnreported` is set and never
+   * answering while `hangUnreported` is set.
+   */
   override async unreportedUsage() {
     if ((await this.ctx.storage.get<boolean>("test-fail-unreported")) === true)
       throw new Error("Injected server outage");
+    if ((await this.ctx.storage.get<boolean>("test-hang-unreported")) === true)
+      return new Promise<never>(() => undefined);
     return super.unreportedUsage();
   }
   private testTime: M.Timestamp | null = null;

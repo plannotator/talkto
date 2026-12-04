@@ -49,6 +49,7 @@ export const metersLayer = (namespace: Env["SERVERS"]) =>
           serverIds,
           (id) =>
             Effect.tryPromise(() => namespace.getByName(id).unreportedUsage()).pipe(
+              Effect.timeout(Quotas.probeTimeout),
               Effect.flatMap((value) =>
                 Schema.decodeUnknownEffect(
                   Schema.NullOr(Schema.Struct({ periodStart: M.Timestamp, used: M.Count })),

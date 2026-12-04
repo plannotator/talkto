@@ -145,6 +145,12 @@ export const configure = Effect.fn("Metering.bindings")(function* (env: Env) {
 
 /** More open blocks than this (one per server) leave the range, not one ask per server. */
 const probeLimit = serversPerOrganization;
+/**
+ * How long one server's answer to a usage count may take. A busy or stuck server leaves the
+ * range instead of holding the Billing page past the browser's own limit (Sentry TALKTO-WEB-E,
+ * December 3, 2026: two Billing reads timed out at 15 seconds).
+ */
+export const probeTimeout = "2 seconds";
 const Unreported = Schema.NullOr(Schema.Struct({ id: M.RequestKey, used: M.Count }));
 /**
  * What the servers holding `blocks` have committed against them but not reported: one read-only
@@ -156,6 +162,7 @@ const unreported = (namespace: Env["SERVERS"], blocks: ReadonlyArray<Model.OpenB
     blocks,
     (block) =>
       Effect.tryPromise(() => namespace.getByName(block.serverId).unreportedUsage()).pipe(
+        Effect.timeout(probeTimeout),
         Effect.flatMap(Schema.decodeUnknownEffect(Unreported)),
         Effect.map((value) => (value?.id === block.id ? Math.min(block.capacity, value.used) : 0)),
       ),

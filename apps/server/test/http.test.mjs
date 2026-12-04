@@ -1358,7 +1358,7 @@ test("updates and monitoring instructions reach agents automatically in both MCP
   const app = await start(t);
   const serverId = app.bindings.TALKTO_SERVER_ID;
   const guide = await (await app.raw("/instructions")).text();
-  assert.match(guide, /Seven tools/);
+  assert.match(guide, /These tools cover the core workflow/);
   assert.match(guide, /## How to work on TalkTo/);
   assert.match(guide, /only when you need them now/);
   assert.match(guide, /## Keep up while working/);

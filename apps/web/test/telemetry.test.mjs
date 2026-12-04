@@ -323,3 +323,50 @@ test("a query cancelled when the session expires is not reported", async (t) => 
   await Sentry.flush();
   assert.deepEqual(events, []);
 });
+
+test("a request that never reached TalkTo while the browser is offline is not reported; one that did is", async (t) => {
+  const vite = await createServer({ server: { middlewareMode: true }, appType: "custom" });
+  t.after(() => vite.close());
+  const privacy = await vite.ssrLoadModule("/../../packages/telemetry/src/privacy.ts");
+  const { requestFailure } = await vite.ssrLoadModule("/src/telemetry.ts");
+  const { ApiError } = await vite.ssrLoadModule("/src/api.ts");
+  const events = [];
+  Sentry.init({
+    dsn: "https://test@sentry.test/1",
+    environment: "test",
+    tracesSampleRate: 0,
+    defaultIntegrations: [],
+    dataCollection: privacy.dataCollection,
+    beforeSend: privacy.sanitizeError,
+    transport: () => ({
+      send: async (envelope) => {
+        for (const [header, body] of envelope[1]) {
+          if (header.type === "event") events.push(body);
+        }
+        return { statusCode: 200 };
+      },
+      flush: async () => true,
+    }),
+  });
+  t.after(() => Sentry.close());
+  const online = Object.getOwnPropertyDescriptor(globalThis.navigator, "onLine");
+  Object.defineProperty(globalThis.navigator, "onLine", { value: false, configurable: true });
+  t.after(() => {
+    if (online) Object.defineProperty(globalThis.navigator, "onLine", online);
+    else delete globalThis.navigator.onLine;
+  });
+  requestFailure(new ApiError("connection_unavailable", "PRIVATE_OFFLINE"), ["session"]);
+  requestFailure(new ApiError("storage_unavailable", "PRIVATE_STORAGE", "request-1"), ["session"]);
+  requestFailure(new ApiError("connection_unavailable", "PRIVATE_ANSWERED", "request-2"), [
+    "session",
+  ]);
+  await Sentry.flush();
+  assert.deepEqual(
+    events.map((event) => [event.tags["talkto.code"], event.tags["talkto.request_id"]]),
+    [
+      ["storage_unavailable", "request-1"],
+      ["connection_unavailable", "request-2"],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(events), /PRIVATE_/);
+});

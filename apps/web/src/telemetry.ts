@@ -125,6 +125,35 @@ function queryName(key: ReadonlyArray<unknown>): string {
   return "unknown";
 }
 
+/**
+ * How long after the page comes back (network online again, tab shown again, or restored from
+ * the back-forward cache) a request that never reached TalkTo is still blamed on the device.
+ */
+const resumeGraceMillis = 30_000;
+let resumedAt = Number.NEGATIVE_INFINITY;
+if (typeof window !== "undefined" && typeof document !== "undefined") {
+  const resumed = () => {
+    resumedAt = performance.now();
+  };
+  window.addEventListener("online", resumed);
+  window.addEventListener("pageshow", resumed);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") resumed();
+  });
+}
+
+/**
+ * True while a request that never reached TalkTo most likely failed on the visitor's side: the
+ * browser is offline, the tab is hidden, or the page came back within `resumeGraceMillis` (a
+ * laptop waking, a network switch). A visible, online page that has been up a while still
+ * reports, so an outage of talkto.sh is not hidden. Sentry TALKTO-WEB-E (December 2, 2026).
+ */
+function deviceUnavailable() {
+  if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
+  if (typeof document !== "undefined" && document.visibilityState === "hidden") return true;
+  return performance.now() - resumedAt < resumeGraceMillis;
+}
+
 /** Report final Query failures only, excluding validation, permission responses and canceled reads. */
 export function requestFailure(error: Error, queryKey?: ReadonlyArray<unknown>) {
   // Query's CancelledError keeps the name "Error", so match its class.
@@ -150,6 +179,14 @@ export function requestFailure(error: Error, queryKey?: ReadonlyArray<unknown>) 
         "billing_unavailable",
         "sending_unavailable",
       ].includes(metadata.value.code)
+    )
+      return;
+    // A request that never got an answer from TalkTo while the device was away is the
+    // visitor's network, not ours.
+    if (
+      metadata.value.code === "connection_unavailable" &&
+      metadata.value.requestId === null &&
+      deviceUnavailable()
     )
       return;
     tags["talkto.code"] = metadata.value.code;

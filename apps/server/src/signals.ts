@@ -6,6 +6,7 @@ import * as P from "@talkto/api/plugins";
 import type * as E from "@talkto/api/errors";
 import * as Envelope from "@talkto/api/envelope";
 import * as Responses from "./responses.js";
+import { atStep } from "./failure-log.js";
 import type * as U from "@talkto/api/updates";
 import type { AccessContext } from "./access.js";
 import type { SignalRecord } from "./persistence.js";
@@ -220,8 +221,11 @@ export const answer = (
 
 const unavailableMessage =
   "This signal link is unknown, expired or revoked. If you are still collaborating, call create_signal again through your TalkTo MCP connection.";
-/** Render an answer for a hook. Success is a flat, content-free object; failures use the envelope. */
-export const respond = (result: Answer, meta: Envelope.Meta): Response => {
+/**
+ * Render an answer for a hook. Success is a flat, content-free object; failures use the envelope.
+ * `cause` is the server-object failure behind a `storage_unavailable` answer, reported with it.
+ */
+export const respond = (result: Answer, meta: Envelope.Meta, cause?: unknown): Response => {
   switch (result.kind) {
     case "counts":
       return Response.json(Schema.encodeSync(S.Counts)(result.counts), {
@@ -235,6 +239,7 @@ export const respond = (result: Answer, meta: Envelope.Meta): Response => {
         "storage_unavailable",
         "The server is temporarily unavailable. Check again later.",
         meta,
+        cause,
       );
     case "rate_limited":
       return Response.json(
@@ -314,8 +319,10 @@ export const ingress = async (
   let result: Answer;
   try {
     result = await server(parsed.serverId).checkSignal(parsed);
-  } catch {
-    return respond({ kind: "storage_unavailable" }, meta);
+  } catch (cause) {
+    // Report Cloudflare's flags (overloaded, retryable) with the failure; Sentry TALKTO-SERVER-18.
+    atStep(cause, "invoke");
+    return respond({ kind: "storage_unavailable" }, meta, cause);
   }
   return result.kind === "unavailable" ? refuse() : respond(result, meta);
 };

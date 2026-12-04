@@ -231,6 +231,32 @@ for (const traceRate of [1, 0])
         // Each fault comes from the server object, so Cloudflare flags it remote.
         assert.equal(failed.tags["talkto.cf_remote"], "true", step);
       }
+      // A signal check whose server-object call fails in the runtime tells the hook to check
+      // again later (503) and reports the failure with Cloudflare's flags and the step.
+      await x.raw(`/__telemetry/server-fault?server=${server.id}&step=signal`);
+      const minted = await x.mcp(organization, "create_signal", {
+        serverId: server.id,
+        participantId: registered.item.id,
+        channelIds: [],
+        directChats: "own",
+      });
+      const link = new URL(minted.data.url);
+      const dot = link.pathname.lastIndexOf(".");
+      const checked = await x.raw(link.pathname.slice(0, dot), {
+        headers: { authorization: `Bearer ${link.pathname.slice(dot + 1)}` },
+      });
+      const answered = await checked.json();
+      assert.equal(checked.status, 503);
+      assert.equal(answered.error.code, "storage_unavailable");
+      assert.doesNotMatch(JSON.stringify(answered), /PRIVATE_|cf_|"step"/);
+      const refused = await received(
+        (event) => event.tags?.["talkto.request_id"] === answered.meta.requestId,
+      );
+      assert.equal(refused.tags["talkto.code"], "storage_unavailable");
+      assert.equal(refused.tags["talkto.cf_remote"], "true");
+      assert.equal(refused.tags["talkto.step"], "invoke");
+      assert.doesNotMatch(JSON.stringify(refused), /PRIVATE_/);
+      await x.raw(`/__telemetry/server-fault?server=${server.id}`);
       // A watch that fails to open does not fail the call: it polls until its deadline and
       // answers with a page, and Sentry gets a warning tagged with the step and runtime flags.
       await x.raw(`/__telemetry/server-fault?server=${server.id}&step=watch`);

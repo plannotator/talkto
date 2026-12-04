@@ -29,7 +29,14 @@ function options(env: Env): Sentry.CloudflareOptions {
 }
 
 /** The get_updates step a server object fails at, set by `/__telemetry/server-fault`. */
-const ServerFault = Schema.Literals(["invoke", "watch", "overloaded", "first_read", "reset"]);
+const ServerFault = Schema.Literals([
+  "invoke",
+  "watch",
+  "overloaded",
+  "first_read",
+  "reset",
+  "signal",
+]);
 /** How many reads and watch opens this object served, for `/__telemetry/served`. */
 const servedKey = "telemetry-served";
 const serverFaultKey = "telemetry-server-fault";
@@ -47,6 +54,14 @@ class TelemetryTestServer extends Server {
     // A reply RPC cannot serialize fails in the runtime, after this method returned.
     if (await this.fault("invoke")) return Object.assign(new Unserializable(), reply);
     return reply;
+  }
+  override async checkSignal(
+    ...args: Parameters<Server["checkSignal"]>
+  ): ReturnType<Server["checkSignal"]> {
+    const answer = await super.checkSignal(...args);
+    // A reply RPC cannot serialize fails in the runtime, after this method returned.
+    if (await this.fault("signal")) return Object.assign(new Unserializable(), answer);
+    return answer;
   }
   private async serve() {
     await this.ctx.storage.put(
