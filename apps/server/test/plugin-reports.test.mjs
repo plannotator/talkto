@@ -167,13 +167,13 @@ test("a call that names a plugin may wait up to 50 seconds; any other is refused
   assert.ok(Date.now() - asked < 20_000, "the message answered the wait, not its deadline");
   assert.equal(page.data.latestPluginVersion, P.latestPluginVersions["claude-code"]);
 
-  // Every client still reads 20 as the longest wait: in get_updates' input and in every
-  // get_updates next action that a tool's output schema describes.
+  // Every client still reads 20 as the longest wait, in get_updates' input. Output schemas list
+  // a next action as a tool and its arguments, so they name no bound (plannotator/talkto#6).
   const listed = await (await s.x.raw("/mcp", rpc("tools/list", {}, s.credential))).json();
   const bounds = [
     ...JSON.stringify(listed.result.tools).matchAll(/"waitSeconds":\{[^{}]*"maximum":(\d+)/g),
   ].map((match) => Number(match[1]));
-  assert.ok(bounds.length > 1);
+  assert.ok(bounds.length >= 1);
   assert.deepEqual(new Set(bounds), new Set([20]));
 });
 

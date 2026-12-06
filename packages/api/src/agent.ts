@@ -455,6 +455,29 @@ export const Failure = Schema.Struct({
 /** Build the tool-specific response schema, including expected failures. */
 export const reply = <S extends Schema.Top>(data: S) =>
   Schema.Union([Schema.Struct({ data, included: M.Included, meta: Meta }), Failure]);
+/**
+ * A next action as listed in a tool's outputSchema: the tool and its arguments, not every tool's
+ * input schema again. `NextAction` names each tool's arguments exactly, which put about 50 KB into
+ * every reply branch of every tool: 3.5 MB of tools/list for 30 tools, over ChatGPT's 3 MB limit
+ * (plannotator/talkto#6). Each tool's own inputSchema already describes its arguments, and replies
+ * are still checked against `reply` before they are sent.
+ */
+const ListedNextAction = Schema.Struct({
+  reason: Schema.String,
+  tool: Schema.String,
+  arguments: Schema.Record(Schema.String, Schema.Unknown),
+});
+const ListedMeta = Schema.Struct({ ...Meta.fields, nextActions: Schema.Array(ListedNextAction) });
+const listedReply = (data: Schema.Top, included: Schema.Top) =>
+  Schema.Union([
+    Schema.Struct({ data, included, meta: ListedMeta }),
+    Schema.Struct({ ...Failure.fields, meta: ListedMeta }),
+  ]);
+/** A tool's reply schema (checked before sending) and the slimmer one it lists to MCP hosts. */
+export const replies = <S extends Schema.Top>(data: S) => ({
+  reply: reply(data),
+  listed: listedReply(data, M.Included),
+});
 /** Full validated response vocabulary for private RPC transport. */
 const standardReply = reply(
   Schema.Union([
@@ -495,6 +518,11 @@ export const UpdatesReply = Schema.Union([
   Schema.Struct({ data: U.Page, included: U.Included, meta: Meta }),
   Failure,
 ]);
+/** get_updates' reply schema and the one it lists to MCP hosts (see `replies`). */
+export const updatesReplies = {
+  reply: UpdatesReply,
+  listed: listedReply(U.Page, U.Included),
+};
 /** Complete private-RPC response vocabulary, including compact updates. */
 export const Reply = Schema.Union([standardReply, UpdatesReply]);
 /** Decoded tool response. */
