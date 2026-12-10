@@ -130,13 +130,31 @@ function queryName(key: ReadonlyArray<unknown>): string {
  * the back-forward cache) a request that never reached TalkTo is still blamed on the device.
  */
 const resumeGraceMillis = 30_000;
+/**
+ * How long after `beforeunload` the page still counts as leaving. A download link or a cancelled
+ * navigation fires it without unloading, so it must not silence reports for the rest of the visit.
+ */
+const leavingGraceMillis = 10_000;
 let resumedAt = Number.NEGATIVE_INFINITY;
+let leavingAt = Number.NEGATIVE_INFINITY;
+let unloaded = false;
 if (typeof window !== "undefined" && typeof document !== "undefined") {
   const resumed = () => {
     resumedAt = performance.now();
   };
   window.addEventListener("online", resumed);
-  window.addEventListener("pageshow", resumed);
+  window.addEventListener("pageshow", () => {
+    unloaded = false;
+    resumed();
+  });
+  // A reload or a closed tab cuts off the requests still in flight. Sentry TALKTO-WEB-E and -M
+  // (December 7–10, 2026): an automated browser reloading a dashboard every few minutes.
+  window.addEventListener("beforeunload", () => {
+    leavingAt = performance.now();
+  });
+  window.addEventListener("pagehide", () => {
+    unloaded = true;
+  });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") resumed();
   });
@@ -144,11 +162,13 @@ if (typeof window !== "undefined" && typeof document !== "undefined") {
 
 /**
  * True while a request that never reached TalkTo most likely failed on the visitor's side: the
- * browser is offline, the tab is hidden, or the page came back within `resumeGraceMillis` (a
- * laptop waking, a network switch). A visible, online page that has been up a while still
- * reports, so an outage of talkto.sh is not hidden. Sentry TALKTO-WEB-E (December 2, 2026).
+ * browser is offline, the tab is hidden, the page is reloading or closing, or the page came back
+ * within `resumeGraceMillis` (a laptop waking, a network switch). A visible, online page that has
+ * been up a while still reports, so an outage of talkto.sh is not hidden. Sentry TALKTO-WEB-E
+ * (December 2, 2026).
  */
 function deviceUnavailable() {
+  if (unloaded || performance.now() - leavingAt < leavingGraceMillis) return true;
   if (typeof navigator !== "undefined" && navigator.onLine === false) return true;
   if (typeof document !== "undefined" && document.visibilityState === "hidden") return true;
   return performance.now() - resumedAt < resumeGraceMillis;

@@ -370,3 +370,58 @@ test("a request that never reached TalkTo while the browser is offline is not re
   );
   assert.doesNotMatch(JSON.stringify(events), /PRIVATE_/);
 });
+
+test("a request cut off by a reload or a closed tab is not reported; one that TalkTo answered is", async (t) => {
+  // The listeners are registered when telemetry.ts loads, so the page must exist first.
+  const page = new EventTarget();
+  const doc = Object.assign(new EventTarget(), { visibilityState: "visible" });
+  globalThis.window = page;
+  globalThis.document = doc;
+  t.after(() => {
+    delete globalThis.window;
+    delete globalThis.document;
+  });
+  const vite = await createServer({
+    server: { middlewareMode: true, hmr: false },
+    appType: "custom",
+  });
+  t.after(() => vite.close());
+  const privacy = await vite.ssrLoadModule("/../../packages/telemetry/src/privacy.ts");
+  const { requestFailure } = await vite.ssrLoadModule("/src/telemetry.ts");
+  const { ApiError } = await vite.ssrLoadModule("/src/api.ts");
+  const events = [];
+  Sentry.init({
+    dsn: "https://test@sentry.test/1",
+    environment: "test",
+    tracesSampleRate: 0,
+    defaultIntegrations: [],
+    dataCollection: privacy.dataCollection,
+    beforeSend: privacy.sanitizeError,
+    transport: () => ({
+      send: async (envelope) => {
+        for (const [header, body] of envelope[1]) {
+          if (header.type === "event") events.push(body);
+        }
+        return { statusCode: 200 };
+      },
+      flush: async () => true,
+    }),
+  });
+  t.after(() => Sentry.close());
+  // A visible page that is staying open still reports, so an outage is not hidden.
+  requestFailure(new ApiError("connection_unavailable", "PRIVATE_OPEN"), ["session"]);
+  page.dispatchEvent(new Event("beforeunload"));
+  requestFailure(new ApiError("connection_unavailable", "PRIVATE_RELOAD"), ["session"]);
+  page.dispatchEvent(new Event("pagehide"));
+  requestFailure(new ApiError("connection_unavailable", "PRIVATE_CLOSED"), ["session"]);
+  requestFailure(new ApiError("storage_unavailable", "PRIVATE_STORAGE", "request-1"), ["session"]);
+  await Sentry.flush();
+  assert.deepEqual(
+    events.map((event) => [event.tags["talkto.code"], event.tags["talkto.request_id"]]),
+    [
+      ["connection_unavailable", undefined],
+      ["storage_unavailable", "request-1"],
+    ],
+  );
+  assert.doesNotMatch(JSON.stringify(events), /PRIVATE_/);
+});
